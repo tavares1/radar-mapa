@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Radar de imóveis da Caixa · mapa</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  :root{--tx:#1f2328;--mu:#565e6a;--bd:#d6d2c7;--bg:#fffefa;--bx:#f3f1ea;--forte:#1a6b35;--cond:#8a5300;--mod:#1d5694;--cinza:#5f6670;--red:#a8261b}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font:14px/1.45 Arial,Helvetica,sans-serif;color:var(--tx);background:var(--bx)}
+  #app{display:none;height:100%}
+  #lado{width:370px;height:100%;overflow:auto;background:var(--bg);border-right:1px solid var(--bd);float:left}
+  #mapa{height:100%;margin-left:370px}
+  header{padding:14px 16px 10px;border-bottom:1px solid var(--bd)}
+  header small{display:block;color:var(--mu);text-transform:uppercase;letter-spacing:1px;font-size:11px;font-weight:bold}
+  header h1{font-size:19px;margin:4px 0 2px}
+  header p{margin:0;color:var(--mu);font-size:12px}
+  .filtros{padding:10px 16px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:6px}
+  .filtros label{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--bd);border-radius:14px;cursor:pointer;font-size:12px;background:#fff;user-select:none}
+  .filtros input{margin:0}
+  .pt{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+  .item{padding:10px 16px;border-bottom:1px solid var(--bd);cursor:pointer;border-left:5px solid transparent}
+  .item:hover,.item.ativo{background:var(--bx)}
+  .item b{font-size:14px}
+  .item .l2{color:var(--mu);font-size:12px}
+  .item .l3{font-size:13px;margin-top:2px}
+  .selo{display:inline-block;color:#fff;font-size:10px;font-weight:bold;letter-spacing:.5px;padding:2px 6px;border-radius:3px;text-transform:uppercase;vertical-align:1px}
+  .prec{font-size:11px;color:var(--mu);border:1px solid var(--bd);border-radius:3px;padding:0 4px;white-space:nowrap}
+  .prec.ruim{color:var(--red);border-color:#e3b3ad}
+  details{padding:10px 16px;font-size:12px;color:var(--mu);border-bottom:1px solid var(--bd)}
+  details summary{cursor:pointer;color:var(--tx);font-weight:bold;font-size:13px}
+  details p{margin:6px 0}
+  .pop h3{margin:4px 0 2px;font-size:15px}
+  .pop .g{display:grid;grid-template-columns:auto auto;gap:1px 10px;margin:6px 0;font-size:13px}
+  .pop .g span:nth-child(odd){color:var(--mu)}
+  .pop .cond{background:#fbf0dc;border-left:3px solid var(--cond);padding:4px 6px;margin:6px 0;font-size:12px}
+  .pop .links a{display:inline-block;margin:4px 8px 0 0;font-weight:bold;color:var(--mod)}
+  .pop .aviso{font-size:11px;color:var(--mu);margin-top:6px}
+  #senha{max-width:360px;margin:12vh auto;background:var(--bg);border:1px solid var(--bd);padding:24px;border-radius:6px}
+  #senha h1{font-size:19px;margin:0 0 6px}
+  #senha p{color:var(--mu);font-size:13px;margin:0 0 14px}
+  #senha input[type=password]{width:100%;padding:10px;font-size:15px;border:1px solid var(--bd);border-radius:4px}
+  #senha button{margin-top:10px;width:100%;padding:10px;background:var(--forte);color:#fff;border:0;border-radius:4px;font-size:15px;font-weight:bold;cursor:pointer}
+  #senha .erro{color:var(--red);font-size:13px;min-height:18px;margin-top:8px}
+  #senha label{font-size:12px;color:var(--mu);display:block;margin-top:10px}
+  .botao-lista{display:none}
+  @media (max-width:760px){
+    #lado{float:none;width:100%;height:46%;border-right:0;border-bottom:1px solid var(--bd)}
+    #mapa{margin-left:0;height:54%}
+    #app.mapa-cheio #lado{display:none} #app.mapa-cheio #mapa{height:100%}
+    .botao-lista{display:block;position:absolute;z-index:1000;right:10px;bottom:22px;padding:8px 12px;background:#fff;border:1px solid var(--bd);border-radius:18px;font-weight:bold;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  }
+</style>
+</head>
+<body>
+<form id="senha" autocomplete="on">
+  <h1>Radar de imóveis da Caixa</h1>
+  <p>Mapa das oportunidades em Fortaleza. Acesso restrito: digite a senha.</p>
+  <input type="text" name="username" value="radar" autocomplete="username" hidden>
+  <input type="password" id="pw" autocomplete="current-password" placeholder="Senha" autofocus>
+  <label><input type="checkbox" id="lembrar"> Lembrar neste aparelho</label>
+  <button type="submit">Abrir mapa</button>
+  <div class="erro" id="erro"></div>
+</form>
+
+<div id="app">
+  <aside id="lado">
+    <header>
+      <small>Radar de imóveis da Caixa · Fortaleza</small>
+      <h1 id="titulo"></h1>
+      <p id="sub"></p>
+    </header>
+    <div class="filtros" id="filtros"></div>
+    <details>
+      <summary>Como ler o mapa</summary>
+      <p><b>Cor do pin = classe.</b> Verde: <b>Forte</b> (≥35% abaixo do mercado, margem pessimista ≥9%, comparado no próprio condomínio). Âmbar: <b>Condicional</b> (bom, mas há algo a confirmar). Azul: <b>Moderado</b> (20–30% abaixo). Cinza: sem desconto ou sem comparação.</p>
+      <p><b>Círculo tracejado = incerteza da posição.</b> Sem círculo: achamos o número exato. Círculo pequeno: achamos o condomínio. Círculo grande: só o CEP, a rua ou o bairro; o imóvel está em algum ponto dentro dele. Antes de decidir, confira no <b>Street View</b> (link em cada imóvel) e na ficha da Caixa.</p>
+      <p><b>Margem pessimista:</b> se você revendesse 15% abaixo do mercado e pagasse 5% de ITBI e registro, mais dívidas de até 10% da avaliação, quanto sobraria, em % da venda.</p>
+      <p>Use o botão de camadas (canto do mapa) para alternar entre mapa de ruas e satélite.</p>
+    </details>
+    <div id="lista"></div>
+  </aside>
+  <div id="mapa"></div>
+  <button class="botao-lista" id="alternar">Lista</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const COR = {"Forte":"#1a6b35","Condicional":"#8a5300","Moderado":"#1d5694","Sem desconto":"#5f6670","Sem comparação":"#5f6670"};
+const ORDEM = ["Forte","Condicional","Moderado","Sem desconto","Sem comparação"];
+const PREC = {"número":"posição exata (número)","condomínio":"posição do condomínio","CEP":"aproximada pelo CEP","rua":"aproximada pela rua","bairro":"só o bairro","manual":"posição conferida à mão"};
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const brl = v => v == null ? "—" : "R$ " + Math.round(v).toLocaleString("pt-BR");
+const pct = v => v == null ? "—" : (v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(0) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const data = iso => iso ? new Date(iso).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "sem data";
+
+async function decifrar(senha){
+  const e = await (await fetch("dados.enc", {cache:"no-store"})).json();
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveKey"]);
+  const chave = await crypto.subtle.deriveKey({name:"PBKDF2", salt:b64(e.sal), iterations:e.it, hash:"SHA-256"}, base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  const txt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64(e.iv)}, chave, b64(e.ct));
+  return JSON.parse(new TextDecoder().decode(txt));
+}
+
+async function entrar(senha, lembrar){
+  const erro = document.getElementById("erro");
+  erro.textContent = "Abrindo…";
+  try {
+    const d = await decifrar(senha);
+    if (lembrar) localStorage.setItem("radar_senha", senha);
+    document.getElementById("senha").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    montar(d);
+  } catch (x) {
+    localStorage.removeItem("radar_senha");
+    erro.textContent = "Senha incorreta (ou dados indisponíveis).";
+  }
+}
+document.getElementById("senha").addEventListener("submit", ev => { ev.preventDefault(); entrar(document.getElementById("pw").value, document.getElementById("lembrar").checked); });
+if (localStorage.getItem("radar_senha")) entrar(localStorage.getItem("radar_senha"), true);
+
+function montar(d){
+  const pts = d.pontos.sort((a,b) => ORDEM.indexOf(a.classe) - ORDEM.indexOf(b.classe) || (a.desconto ?? 0) - (b.desconto ?? 0));
+  const n = c => pts.filter(p => p.classe === c).length;
+  document.getElementById("titulo").textContent = `${n("Forte")} fortes · ${n("Condicional")} condicionais · ${n("Moderado")} moderados`;
+  document.getElementById("sub").textContent = `Coleta de ${data(d.coletado_em)} · ${d.total} imóveis da Caixa em Fortaleza` + (d.sem_posicao ? ` · ${d.sem_posicao} sem posição` : "");
+
+  const ruas = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+  const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+  const claro = L.tileLayer(esri + "World_Street_Map/MapServer/tile/{z}/{y}/{x}", {maxZoom:19, attribution:"&copy; Esri, HERE, Garmin, OpenStreetMap"});
+  const sat = L.layerGroup([
+    L.tileLayer(esri + "World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:19, attribution:"Imagens &copy; Esri, Maxar, Earthstar Geographics"}),
+    L.tileLayer(esri + "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", {maxZoom:19}),
+    L.tileLayer(esri + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {maxZoom:19})]);
+  const mapa = L.map("mapa", {layers:[ruas], zoomControl:true}).setView([-3.78, -38.53], 12);
+  L.control.layers({"Ruas (OpenStreetMap)":ruas, "Ruas (Esri)":claro, "Satélite com ruas":sat}, null, {collapsed:false}).addTo(mapa);
+  L.control.scale({imperial:false}).addTo(mapa);
+
+  const grupos = {}, marcas = {};
+  ORDEM.forEach(c => grupos[c] = L.layerGroup().addTo(mapa));
+  const visiveis = new Set(["Forte","Condicional","Moderado"]);
+  grupos["Sem desconto"].remove(); grupos["Sem comparação"].remove();
+
+  for (const p of pts) {
+    const cor = COR[p.classe], forte = p.classe === "Forte";
+    if (p.raio > 50) L.circle([p.lat,p.lng], {radius:p.raio, color:cor, weight:1.5, dashArray:"5 5", fillOpacity:.06, interactive:false}).addTo(grupos[p.classe]);
+    const m = L.circleMarker([p.lat,p.lng], {radius: forte ? 10 : p.classe === "Condicional" ? 8 : 6, color:"#fff", weight:2, fillColor:cor, fillOpacity:1})
+      .bindPopup(popup(p), {maxWidth:320}).bindTooltip(`${esc(p.nome)} · ${pct(p.desconto)}`, {direction:"top"}).addTo(grupos[p.classe]);
+    m.on("click", () => marcar(p.id));
+    marcas[p.id] = m;
+  }
+
+  const f = document.getElementById("filtros");
+  for (const [rot, cls] of [["Forte",["Forte"]],["Condicional",["Condicional"]],["Moderado",["Moderado"]],["Outros",["Sem desconto","Sem comparação"]]]) {
+    const q = cls.reduce((s,c) => s + n(c), 0), on = visiveis.has(cls[0]);
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" ${on ? "checked" : ""}> <span class="pt" style="background:${COR[cls[0]]}"></span> ${rot} (${q})`;
+    l.querySelector("input").addEventListener("change", ev => { cls.forEach(c => { ev.target.checked ? (visiveis.add(c), grupos[c].addTo(mapa)) : (visiveis.delete(c), grupos[c].remove()); }); lista(); });
+    f.appendChild(l);
+  }
+
+  function lista(){
+    const el = document.getElementById("lista"); el.innerHTML = "";
+    for (const p of pts.filter(p => visiveis.has(p.classe))) {
+      const it = document.createElement("div");
+      it.className = "item"; it.id = "i" + p.id; it.style.borderLeftColor = COR[p.classe];
+      const ruim = ["CEP","rua","bairro"].includes(p.precisao);
+      it.innerHTML = `<span class="selo" style="background:${COR[p.classe]}">${esc(p.classe)}</span> <b>${esc(p.nome)}</b>
+        <div class="l2">${esc(p.tipo)} · ${Math.round(p.area || 0)} m² · ${esc(p.bairro)}${p.unidade ? " · " + esc(p.unidade) : ""}</div>
+        <div class="l3"><b>${brl(p.preco)}</b>${p.mercado ? ` · mercado ${brl(p.mercado)} · <b style="color:${COR[p.classe]}">${pct(p.desconto)}</b>` : ""}
+        <span class="prec ${ruim ? "ruim" : ""}">${PREC[p.precisao]}</span></div>`;
+      it.addEventListener("click", () => { p.raio > 50 ? mapa.fitBounds(L.latLng(p.lat,p.lng).toBounds(p.raio * 2.4)) : mapa.setView([p.lat,p.lng], 17); marcas[p.id].openPopup(); marcar(p.id);
+        document.getElementById("app").classList.add("mapa-cheio"); });
+      el.appendChild(it);
+    }
+  }
+  function marcar(id){
+    document.querySelectorAll(".item.ativo").forEach(e => e.classList.remove("ativo"));
+    const e = document.getElementById("i" + id); if (e) { e.classList.add("ativo"); e.scrollIntoView({block:"nearest"}); }
+  }
+  document.getElementById("alternar").addEventListener("click", () => { document.getElementById("app").classList.toggle("mapa-cheio"); setTimeout(() => mapa.invalidateSize(), 50); });
+  lista();
+  const vis = pts.filter(p => visiveis.has(p.classe));
+  if (vis.length) mapa.fitBounds(L.latLngBounds(vis.map(p => [p.lat,p.lng])).pad(0.1));
+}
+
+function popup(p){
+  const cor = COR[p.classe];
+  const sv = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lng}`;
+  const gm = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+  const prazo = p.proximo_leilao && p.proximo_leilao !== p.prazo ? `1º leilão ${data(p.proximo_leilao)}; 2º ${data(p.prazo)}` : `${esc(p.etapa)} até ${data(p.prazo)}`;
+  let s = `<div class="pop"><span class="selo" style="background:${cor}">${esc(p.classe)}</span><h3>${esc(p.nome)}</h3>
+    <div style="color:#565e6a;font-size:12px">${esc(p.tipo)} · ${Math.round(p.area || 0)} m² · ${esc(p.bairro)}${p.unidade ? " · " + esc(p.unidade) : ""}</div>
+    <div class="g"><span>Preço mínimo</span><b>${brl(p.preco)}</b>`;
+  if (p.mercado) s += `<span>Mercado estimado</span><span>${brl(p.mercado)}</span><span>Abaixo do mercado</span><b style="color:${cor}">${pct(p.desconto)}</b>
+    <span>Margem pessimista</span><span style="${p.margem < 0 ? "color:#a8261b" : ""}">${pct(p.margem)} (sobra ${brl(p.sobra)})</span>
+    <span>Comparado com</span><span>${p.n} anúncios do ${esc(p.base)}</span>`;
+  s += `<span>Etapa</span><span>${prazo}</span></div>`;
+  if (p.condicoes.length) s += `<div class="cond"><b>Depende de:</b> ${esc(p.condicoes.join(". "))}.</div>`;
+  s += `<div class="links"><a href="${esc(p.url)}" target="_blank" rel="noopener">Ficha na Caixa</a><a href="${sv}" target="_blank" rel="noopener">Street View</a><a href="${gm}" target="_blank" rel="noopener">Google Maps</a></div>
+    <div class="aviso"><b>Posição:</b> ${PREC[p.precisao]}${p.raio > 50 ? ` (até ~${p.raio >= 1000 ? (p.raio/1000).toLocaleString("pt-BR") + " km" : p.raio + " m"} de erro)` : ""}.<br>Endereço da Caixa: ${esc(p.endereco)}</div></div>`;
+  return s;
+}
+</script>
+</body>
+</html>
