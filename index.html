@@ -92,7 +92,7 @@
 <body>
 <form id="senha" autocomplete="on">
   <h1>Radar de imóveis da Caixa</h1>
-  <p>Mapa das oportunidades em Fortaleza. Acesso restrito: digite a senha.</p>
+  <p>Mapa das oportunidades na Grande Fortaleza. Acesso restrito: digite a senha.</p>
   <input type="text" name="username" value="radar" autocomplete="username" hidden>
   <input type="password" id="pw" autocomplete="current-password" placeholder="Senha" autofocus>
   <label><input type="checkbox" id="lembrar"> Lembrar neste aparelho</label>
@@ -104,7 +104,7 @@
   <aside id="lado">
     <div class="alca" id="alca" title="Arraste ou toque para abrir a lista"><span></span></div>
     <header id="cabeca">
-      <small>Radar de imóveis da Caixa · Fortaleza</small>
+      <small>Radar de imóveis da Caixa · Grande Fortaleza</small>
       <h1 id="titulo"></h1>
       <p id="sub"></p>
     </header>
@@ -165,7 +165,7 @@ function montar(d){
   const pts = d.pontos.sort((a,b) => ORDEM.indexOf(a.classe) - ORDEM.indexOf(b.classe) || (a.desconto ?? 0) - (b.desconto ?? 0));
   const n = c => pts.filter(p => p.classe === c).length;
   document.getElementById("titulo").textContent = `${n("Forte")} fortes · ${n("Condicional")} condicionais · ${n("Moderado")} moderados`;
-  document.getElementById("sub").textContent = `Coleta de ${data(d.coletado_em)} · ${d.total} imóveis da Caixa em Fortaleza` + (d.sem_posicao ? ` · ${d.sem_posicao} sem posição` : "");
+  document.getElementById("sub").textContent = `Coleta de ${data(d.coletado_em)} · ${d.total} imóveis da Caixa na Grande Fortaleza` + (d.sem_posicao ? ` · ${d.sem_posicao} sem posição` : "");
 
   const ruas = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
   const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
