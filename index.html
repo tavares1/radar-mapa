@@ -272,8 +272,34 @@ function popup(p){
   if (p.mercado) s += `<span>Mercado estimado</span><span>${brl(p.mercado)}</span><span>Abaixo do mercado</span><b style="color:${cor}">${pct(p.desconto)}</b>
     <span>Margem pessimista</span><span style="${p.margem < 0 ? "color:#a8261b" : ""}">${pct(p.margem)} (sobra ${brl(p.sobra)})</span>
     <span>Comparado com</span><span>${p.n} anúncios do ${esc(p.base)}</span>`;
-  s += `<span>Etapa</span><span>${prazo}</span></div>`;
+  s += `<span>Etapa</span><span>${prazo}</span>`;
+  if (p.aluguel) {
+    const baseLoc = {"condomínio":"do condomínio","bairro":"do bairro","região":"da região","cidade":"da cidade"}[p.aluguel_base] || ("do " + esc(p.aluguel_base));
+    s += `<span>Aluguel estimado</span><span>${brl(p.aluguel)}/mês${p.yield_anual != null ? ` · ${(p.yield_anual * 100).toFixed(1).replace(".", ",")}% a.a.` : ""} · ${p.aluguel_n} anúncio${p.aluguel_n === 1 ? "" : "s"} ${baseLoc}</span>`;
+  }
+  if (p.condominio_mensal) s += `<span>Condomínio</span><span>~${brl(p.condominio_mensal)}/mês${p.condominio_pct_aluguel != null ? ` (${Math.round(p.condominio_pct_aluguel * 100)}% do aluguel)` : ""}</span>`;
+  if (p.entorno) {
+    const e = p.entorno;
+    const tr = [];
+    if (e.onibus_m != null) tr.push(`ônibus a ${e.onibus_m} m${e.linhas_500m ? ` (até ${e.linhas_500m} linhas)` : e.onibus_500m ? ` (${e.onibus_500m} paradas em 500 m)` : ""}`);
+    if (e.metro_m != null) tr.push(`metrô/VLT a ${e.metro_m >= 1000 ? (e.metro_m / 1000).toFixed(1).replace(".", ",") + " km" : e.metro_m + " m"}${e.metro_nome ? " (" + esc(e.metro_nome) + ")" : ""}`);
+    s += `<span>Entorno</span><span><b>${e.nota}/10</b></span>`;
+    if (tr.length) s += `<span>Transporte</span><span>${tr.join(" · ")}</span>`;
+    s += `<span>Serviços (1 km)</span><span>${e.mercados_1km} mercado(s)/feira · ${e.farmacias_1km} farm. · ${e.escolas_1km} esc. · ${e.saude_1km} saúde</span>`;
+    if (e.idh) {
+      const iv = e.idh.valor.toFixed(3).replace(".", ",");
+      if (e.idh.escopo === "bairro") s += `<span>IDH / Renda</span><span>${iv} (${esc(e.idh.rank || "")} · renda ${e.idh.renda.toFixed(2).replace(".", ",")})</span>`;
+      else s += `<span>IDHM cidade</span><span>${iv}</span>`;
+    }
+    if (e.ais) {
+      const st = e.seguranca && e.seguranca.cvli_mes != null ? ` (${e.seguranca.cvli_mes} CVLI · ${esc(e.seguranca.referencia || "")})` : " (ref. SSPDS-CE)";
+      s += `<span>Segurança</span><span>${esc(e.ais)}${st}</span>`;
+    }
+    if (e.alerta_alagamento) s += `<span>Drenagem</span><span style="color:#a8261b"><b>canal a ${e.canal_m} m</b> — conferir alagamento</span>`;
+  }
+  s += `</div>`;
   if (p.condicoes.length) s += `<div class="cond"><b>Depende de:</b> ${esc(p.condicoes.join(". "))}.</div>`;
+  if (p.avisos && p.avisos.length) s += `<div class="cond"><b>Atenção:</b> ${esc(p.avisos.join(". "))}.</div>`;
   s += `<div class="links"><a href="${esc(p.url)}" target="_blank" rel="noopener">Ficha na Caixa</a><a href="${sv}" target="_blank" rel="noopener">Street View</a><a href="${gm}" target="_blank" rel="noopener">Google Maps</a></div>
     <div class="aviso"><b>Posição:</b> ${PREC[p.precisao]}${p.raio > 50 ? ` (até ~${p.raio >= 1000 ? (p.raio/1000).toLocaleString("pt-BR") + " km" : p.raio + " m"} de erro)` : ""}.<br>Endereço da Caixa: ${esc(p.endereco)}</div></div>`;
   return s;
