@@ -151,6 +151,8 @@
           <option value="padrao">Classe e desconto</option>
           <option value="yield">Maior yield (aluguel)</option>
           <option value="entorno">Melhor entorno</option>
+          <option value="queda">Maior queda acumulada</option>
+          <option value="tempo">Mais tempo no radar</option>
           <option value="preco">Menor preço</option>
         </select>
       </div>
@@ -158,6 +160,7 @@
         <label><input type="checkbox" id="f-fin"> Financia</label>
         <label><input type="checkbox" id="f-semcanal"> Sem canal (≤150 m)</label>
         <label><input type="checkbox" id="f-alug"> Com aluguel</label>
+        <label><input type="checkbox" id="f-hist"> Queda ou mudou etapa</label>
       </div>
     </div>
     <div id="rolar">
@@ -218,8 +221,14 @@ if (localStorage.getItem("radar_senha")) entrar(localStorage.getItem("radar_senh
 function montar(d){
   const pts = d.pontos.sort((a,b) => ORDEM.indexOf(a.classe) - ORDEM.indexOf(b.classe) || (a.desconto ?? 0) - (b.desconto ?? 0));
   const n = c => pts.filter(p => p.classe === c).length;
+  const regiao = d.regiao || "Grande Fortaleza";
+  const naRegiao = d.na_regiao || ("na " + regiao);
+  const centro = d.centro || [-3.78, -38.53, 12];
+  document.title = `Radar de imóveis da Caixa · ${regiao}`;
+  const smallEl = document.querySelector("#cabeca small");
+  if (smallEl) smallEl.textContent = `Radar de imóveis da Caixa · ${regiao}`;
   document.getElementById("titulo").textContent = `${n("Forte")} fortes · ${n("Condicional")} condicionais · ${n("Moderado")} moderados`;
-  document.getElementById("sub").textContent = `Coleta de ${data(d.coletado_em)} · ${d.total} imóveis da Caixa na Grande Fortaleza` + (d.sem_posicao ? ` · ${d.sem_posicao} sem posição` : "");
+  document.getElementById("sub").textContent = `Coleta de ${data(d.coletado_em)} · ${d.total} imóveis da Caixa ${naRegiao}` + (d.sem_posicao ? ` · ${d.sem_posicao} sem posição` : "");
 
   const ruas = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
   const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/";
@@ -228,7 +237,7 @@ function montar(d){
     L.tileLayer(esri + "World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:19, attribution:"Imagens &copy; Esri, Maxar, Earthstar Geographics"}),
     L.tileLayer(esri + "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", {maxZoom:19}),
     L.tileLayer(esri + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {maxZoom:19})]);
-  const mapa = L.map("mapa", {layers:[ruas], zoomControl:true}).setView([-3.78, -38.53], 12);
+  const mapa = L.map("mapa", {layers:[ruas], zoomControl:true}).setView([centro[0], centro[1]], centro[2]);
   L.control.layers({"Ruas (OpenStreetMap)":ruas, "Ruas (Esri)":claro, "Satélite com ruas":sat}, null, {collapsed:movel()}).addTo(mapa);
   const app = document.getElementById("app");
   const folha = estado => { app.dataset.folha = estado; };
@@ -259,7 +268,7 @@ function montar(d){
   }
 
   const buscaEl = document.getElementById("busca"), ordemEl = document.getElementById("ordem");
-  const finEl = document.getElementById("f-fin"), semCanalEl = document.getElementById("f-semcanal"), alugEl = document.getElementById("f-alug");
+  const finEl = document.getElementById("f-fin"), semCanalEl = document.getElementById("f-semcanal"), alugEl = document.getElementById("f-alug"), histEl = document.getElementById("f-hist");
 
   const f = document.getElementById("filtros");
   for (const [rot, cls] of [["Forte",["Forte"]],["Condicional",["Condicional"]],["Moderado",["Moderado"]],["Outros",["Sem desconto","Sem comparação"]]]) {
@@ -269,8 +278,8 @@ function montar(d){
     l.querySelector("input").addEventListener("change", ev => { cls.forEach(c => ev.target.checked ? visiveis.add(c) : visiveis.delete(c)); aplicarFiltros(); });
     f.appendChild(l);
   }
-  [buscaEl, ordemEl, finEl, semCanalEl, alugEl].forEach(el => el.addEventListener("input", aplicarFiltros));
-  [ordemEl, finEl, semCanalEl, alugEl].forEach(el => el.addEventListener("change", aplicarFiltros));
+  [buscaEl, ordemEl, finEl, semCanalEl, alugEl, histEl].forEach(el => el.addEventListener("input", aplicarFiltros));
+  [ordemEl, finEl, semCanalEl, alugEl, histEl].forEach(el => el.addEventListener("change", aplicarFiltros));
 
   function filtrar(){
     const q = norm(buscaEl.value.trim());
@@ -280,11 +289,14 @@ function montar(d){
       if (finEl.checked && !p.financia) return false;
       if (semCanalEl.checked && p.entorno && p.entorno.alerta_alagamento) return false;
       if (alugEl.checked && !p.aluguel) return false;
+      if (histEl.checked && !(p.mudou_etapa || (p.variacao_preco ?? 0) <= -0.005)) return false;
       if (q && !norm(`${p.nome} ${p.bairro} ${p.endereco}`).includes(q)) return false;
       return true;
     });
     if (ord === "yield") out.sort((a, b) => (b.yield_anual ?? -1) - (a.yield_anual ?? -1) || (a.desconto ?? 0) - (b.desconto ?? 0));
     else if (ord === "entorno") out.sort((a, b) => ((b.entorno && b.entorno.nota) ?? -1) - ((a.entorno && a.entorno.nota) ?? -1) || (a.desconto ?? 0) - (b.desconto ?? 0));
+    else if (ord === "queda") out.sort((a, b) => (a.variacao_preco ?? 0) - (b.variacao_preco ?? 0) || (b.mudou_etapa ? 1 : 0) - (a.mudou_etapa ? 1 : 0));
+    else if (ord === "tempo") out.sort((a, b) => (b.dias_no_radar ?? 0) - (a.dias_no_radar ?? 0) || (a.desconto ?? 0) - (b.desconto ?? 0));
     else if (ord === "preco") out.sort((a, b) => (a.preco ?? 0) - (b.preco ?? 0));
     else out.sort((a, b) => ORDEM.indexOf(a.classe) - ORDEM.indexOf(b.classe) || (a.desconto ?? 0) - (b.desconto ?? 0));
     return out;
@@ -312,6 +324,9 @@ function montar(d){
       const tags = [];
       if (p.yield_anual != null) tags.push(`<span class="tag bom">yield ${(p.yield_anual * 100).toFixed(1).replace(".", ",")}% a.a.</span>`);
       if (p.entorno) tags.push(`<span class="tag">entorno ${p.entorno.nota}/10</span>`);
+      if ((p.variacao_preco ?? 0) <= -0.005) tags.push(`<span class="tag bom">caiu ${pct(p.variacao_preco)}</span>`);
+      if (p.mudou_etapa) tags.push(`<span class="tag">mudou etapa</span>`);
+      if ((p.dias_no_radar ?? 0) >= 1) tags.push(`<span class="tag">há ${p.dias_no_radar}d</span>`);
       if (p.entorno && p.entorno.alerta_alagamento) tags.push(`<span class="tag alerta">canal ${p.entorno.canal_m} m</span>`);
       if (p.financia) tags.push(`<span class="tag">financia</span>`);
       it.innerHTML = `<span class="selo" style="background:${COR[p.classe]}">${esc(p.classe)}</span> <b>${esc(p.nome)}</b>
@@ -382,6 +397,13 @@ function popup(p){
     s += `<span>Aluguel estimado</span><span>${brl(p.aluguel)}/mês${p.yield_anual != null ? ` · ${(p.yield_anual * 100).toFixed(1).replace(".", ",")}% a.a.` : ""} · ${p.aluguel_n} anúncio${p.aluguel_n === 1 ? "" : "s"} ${baseLoc}</span>`;
   }
   if (p.condominio_mensal) s += `<span>Condomínio</span><span>~${brl(p.condominio_mensal)}/mês${p.condominio_pct_aluguel != null ? ` (${Math.round(p.condominio_pct_aluguel * 100)}% do aluguel)` : ""}</span>`;
+  if (p.visto_desde) {
+    const [yy, mm, dd] = p.visto_desde.split("-");
+    const hs = [`há ${p.dias_no_radar} dia${p.dias_no_radar === 1 ? "" : "s"} (desde ${dd}/${mm})`];
+    if ((p.variacao_preco ?? 0) <= -0.005 && p.preco_inicial) hs.push(`entrou a ${brl(p.preco_inicial)} (${pct(p.variacao_preco)})`);
+    else if (p.mudou_etapa && p.historico && p.historico.length > 1) hs.push(p.historico.map(ev => `${esc(ev[2])} (${brl(ev[1])})`).join(" → "));
+    s += `<span>Histórico</span><span>${hs.join(" · ")}</span>`;
+  }
   if (p.entorno) {
     const e = p.entorno;
     const tr = [];
@@ -444,8 +466,10 @@ function tooltipRegiao(r){
     const st = r.seg && r.seg.cvli_mes != null ? ` · ${r.seg.cvli_mes} CVLI (${esc(r.seg.referencia || "")})` : " (ref. SSPDS-CE)";
     ls.push(`Segurança: <b>${esc(r.ais)}</b>${desc}${st}`);
   }
-  if (r.n > 0) {
-    const pts = [`${r.n} imóvel(is)` + (r.fortes ? ` (${r.fortes} Forte)` : "")];
+  if (r.n > 0 || r.sairam > 0) {
+    const pts = [];
+    if (r.n > 0) pts.push(`${r.n} imóvel(is)` + (r.fortes ? ` (${r.fortes} Forte)` : ""));
+    if (r.sairam > 0) pts.push(`${r.sairam} saíram recentemente`);
     if (r.desc != null) pts.push(`desc. med. ${pct(r.desc)}`);
     if (r.alug_m2 != null) pts.push(`aluguel ~R$ ${r.alug_m2.toFixed(0)}/m²`);
     ls.push(`Radar: ${pts.join(" · ")}`);
