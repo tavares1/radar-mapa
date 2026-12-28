@@ -29,6 +29,18 @@
   .selo{display:inline-block;color:#fff;font-size:10px;font-weight:bold;letter-spacing:.5px;padding:2px 6px;border-radius:3px;text-transform:uppercase;vertical-align:1px}
   .prec{font-size:11px;color:var(--mu);border:1px solid var(--bd);border-radius:3px;padding:0 4px;white-space:nowrap}
   .prec.ruim{color:var(--red);border-color:#e3b3ad}
+  .controles{padding:8px 16px;border-bottom:1px solid var(--bd);background:var(--bx);display:flex;flex-direction:column;gap:6px}
+  .controles-linha{display:flex;gap:6px}
+  .controles input[type=search],.controles select{font:12px Arial,Helvetica,sans-serif;padding:5px 7px;border:1px solid var(--bd);border-radius:4px;background:#fff;color:var(--tx)}
+  .controles input[type=search]{flex:1;min-width:0}
+  .controles select{flex:none}
+  .controles-checks{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--tx)}
+  .controles-checks label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
+  .controles-checks input{margin:0}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+  .tag{font-size:10px;border:1px solid var(--bd);border-radius:3px;padding:0 5px;color:var(--mu);background:#fff;white-space:nowrap}
+  .tag.bom{color:var(--forte);border-color:#b8d8c2;background:#eff7f1}
+  .tag.alerta{color:var(--red);border-color:#e3b3ad;background:#fdf2f0;font-weight:bold}
   details{padding:10px 16px;font-size:12px;color:var(--mu);border-bottom:1px solid var(--bd)}
   details summary{cursor:pointer;color:var(--tx);font-weight:bold;font-size:13px}
   details p{margin:6px 0}
@@ -56,7 +68,7 @@
   .det .pop .cond,.det .pop .aviso{font-size:13px}
   /* Painel de camadas da região */
   .camadas{background:var(--bg);border:1px solid var(--bd);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.15);
-    width:244px;font-size:12px;color:var(--tx);overflow:hidden}
+    width:272px;font-size:12px;color:var(--tx);overflow:hidden}
   .camadas-topo{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--bg);
     border:0;padding:8px 10px;font:bold 12px Arial,Helvetica,sans-serif;color:var(--tx);cursor:pointer;text-align:left}
   .camadas-topo:hover{background:var(--bx)}
@@ -72,6 +84,10 @@
   .leg-sw{display:inline-block;width:12px;height:10px;border-radius:2px;flex:none;border:1px solid rgba(0,0,0,.15)}
   .leg-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
   .leg-line{display:inline-block;width:14px;height:3px;border-radius:2px;flex:none}
+  .leg-nota{font-size:10.5px;color:var(--tx);background:var(--bx);border-radius:4px;padding:4px 6px;margin-bottom:5px;line-height:1.35}
+  .leg-ais{display:flex;align-items:flex-start;gap:6px;margin:2px 0;font-size:10.5px;line-height:1.3}
+  .leg-ais .leg-sw{margin-top:2px}
+  .legenda a{color:var(--mod);font-weight:bold;text-decoration:none}
   .reg-tip b{color:var(--tx)}
   /* Celular: mapa em tela cheia e a lista numa gaveta que sobe de baixo (baixa / meia / cheia) */
   @media (max-width:760px){
@@ -97,7 +113,7 @@
     #rolar{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
     .item{padding:12px 16px}
     .item b{font-size:15px}
-    #app.com-detalhe #lista,#app.com-detalhe details,#app.com-detalhe header,#app.com-detalhe .filtros{display:none}
+    #app.com-detalhe #lista,#app.com-detalhe details,#app.com-detalhe header,#app.com-detalhe .filtros,#app.com-detalhe .controles{display:none}
     .leaflet-control-scale{display:none}
     #app.com-detalhe #detalhe{display:block}
     .leaflet-control-zoom{display:none}
@@ -128,13 +144,32 @@
       <p id="sub"></p>
     </header>
     <div class="filtros" id="filtros"></div>
+    <div class="controles" id="controles">
+      <div class="controles-linha">
+        <input type="search" id="busca" placeholder="Buscar condomínio ou bairro…">
+        <select id="ordem" title="Ordenar lista">
+          <option value="padrao">Classe e desconto</option>
+          <option value="yield">Maior yield (aluguel)</option>
+          <option value="entorno">Melhor entorno</option>
+          <option value="preco">Menor preço</option>
+        </select>
+      </div>
+      <div class="controles-checks">
+        <label><input type="checkbox" id="f-fin"> Financia</label>
+        <label><input type="checkbox" id="f-semcanal"> Sem canal (≤150 m)</label>
+        <label><input type="checkbox" id="f-alug"> Com aluguel</label>
+      </div>
+    </div>
     <div id="rolar">
     <details>
       <summary>Como ler o mapa</summary>
       <p><b>Cor do pin = classe.</b> Verde: <b>Forte</b> (≥35% abaixo do mercado, margem pessimista ≥9%, comparado no próprio condomínio). Âmbar: <b>Condicional</b> (bom, mas há algo a confirmar). Azul: <b>Moderado</b> (20–30% abaixo). Cinza: sem desconto ou sem comparação.</p>
-      <p><b>Círculo tracejado = incerteza da posição.</b> Sem círculo: achamos o número exato. Círculo pequeno: achamos o condomínio. Círculo grande: só o CEP, a rua ou o bairro; o imóvel está em algum ponto dentro dele. Antes de decidir, confira no <b>Street View</b> (link em cada imóvel) e na ficha da Caixa.</p>
-      <p><b>Margem pessimista:</b> se você revendesse 15% abaixo do mercado e pagasse 5% de ITBI e registro, mais dívidas de até 10% da avaliação, quanto sobraria, em % da venda.</p>
-      <p>Use o botão <b>Camadas da região</b> no mapa para visualizar <b>IDH / Renda</b>, <b>Segurança (AIS)</b>, <b>Aluguel (R$/m²)</b>, <b>Canais / Alagamento</b>, <b>Metrô/VLT</b>, <b>Ônibus</b>, <b>Supermercados e Feiras</b> diretamente nos bairros. Use o botão de camadas no canto superior para alternar entre ruas e satélite.</p>
+      <p><b>Círculo tracejado = incerteza da posição.</b> Sem círculo: achamos o número exato. Círculo pequeno: condomínio. Círculo grande: só CEP, rua ou bairro. Antes de decidir, confira no <b>Street View</b> e na ficha da Caixa.</p>
+      <p><b>Margem pessimista:</b> se você revendesse 15% abaixo do mercado e pagasse 5% de ITBI/registro mais dívidas de até 10% da avaliação, quanto sobraria (% da venda).</p>
+      <p><b>AIS (Segurança):</b> Área Integrada de Segurança da SSPDS-CE — divisão territorial usada no policiamento e nas estatísticas criminais (ex.: AIS 1 = Aldeota e orla; AIS 11 = Caucaia).</p>
+      <p><b>IDH-B vs. IDHM:</b> em Fortaleza usamos o IDH por bairro da Prefeitura (0 a 1, ranking de 1º a 119º). Na RMF (Caucaia, Maracanaú, Eusébio) aparece o IDHM municipal do IBGE — escalas distintas.</p>
+      <p><b>Canais (150 m):</b> faixa de atenção de drenagem baseada nos canais oficiais de Fortaleza e rios do OpenStreetMap. <b>Nota de entorno (0–10):</b> soma acesso a ônibus/metrô, mercados/feiras, farmácias/saúde e escolas.</p>
+      <p><b>Aluguel e Yield:</b> estimativa via Chaves na Mão (mediana do condomínio ou 1º quartil do bairro/região). Yield bruto anual = aluguel × 12 ÷ custo total de aquisição.</p>
     </details>
     <div id="lista"></div>
     <div id="detalhe"></div>
@@ -200,10 +235,10 @@ function montar(d){
   folha("baixa");
   L.control.scale({imperial:false}).addTo(mapa);
 
-  const grupos = {}, marcas = {};
-  ORDEM.forEach(c => grupos[c] = L.layerGroup().addTo(mapa));
+  const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const grpPins = L.layerGroup().addTo(mapa);
+  const marcas = {}, camadasPin = {};
   const visiveis = new Set(["Forte","Condicional","Moderado"]);
-  grupos["Sem desconto"].remove(); grupos["Sem comparação"].remove();
 
   // Camadas espaciais da região (ficam abaixo dos pins dos imóveis)
   mapa.createPane("paneRegioes").style.zIndex = 310;
@@ -214,37 +249,80 @@ function montar(d){
 
   for (const p of pts) {
     const cor = COR[p.classe], forte = p.classe === "Forte";
-    if (p.raio > 50) L.circle([p.lat,p.lng], {radius:p.raio, color:cor, weight:1.5, dashArray:"5 5", fillOpacity:.06, interactive:false}).addTo(grupos[p.classe]);
+    const circ = p.raio > 50 ? L.circle([p.lat,p.lng], {radius:p.raio, color:cor, weight:1.5, dashArray:"5 5", fillOpacity:.06, interactive:false}) : null;
     const extra = movel() ? 4 : 0;  // pins maiores no celular: mais fáceis de tocar
-    const m = L.circleMarker([p.lat,p.lng], {radius: (forte ? 10 : p.classe === "Condicional" ? 8 : 6) + extra, color:"#fff", weight:2, fillColor:cor, fillOpacity:1, bubblingMouseEvents:false})
-      .addTo(grupos[p.classe]);
+    const m = L.circleMarker([p.lat,p.lng], {radius: (forte ? 10 : p.classe === "Condicional" ? 8 : 6) + extra, color:"#fff", weight:2, fillColor:cor, fillOpacity:1, bubblingMouseEvents:false});
     if (movel()) m.on("click", () => abrir(p, false));
-    else { m.bindPopup(popup(p), {maxWidth:320}).bindTooltip(`${esc(p.nome)} · ${pct(p.desconto)}`, {direction:"top"}); m.on("click", () => marcar(p.id)); }
+    else { m.bindPopup(popup(p), {maxWidth:330}).bindTooltip(`${esc(p.nome)} · ${pct(p.desconto)}`, {direction:"top"}); m.on("click", () => marcar(p.id)); }
     marcas[p.id] = m;
+    camadasPin[p.id] = {m, circ};
   }
+
+  const buscaEl = document.getElementById("busca"), ordemEl = document.getElementById("ordem");
+  const finEl = document.getElementById("f-fin"), semCanalEl = document.getElementById("f-semcanal"), alugEl = document.getElementById("f-alug");
 
   const f = document.getElementById("filtros");
   for (const [rot, cls] of [["Forte",["Forte"]],["Condicional",["Condicional"]],["Moderado",["Moderado"]],["Outros",["Sem desconto","Sem comparação"]]]) {
     const q = cls.reduce((s,c) => s + n(c), 0), on = visiveis.has(cls[0]);
     const l = document.createElement("label");
     l.innerHTML = `<input type="checkbox" ${on ? "checked" : ""}> <span class="pt" style="background:${COR[cls[0]]}"></span> ${rot} (${q})`;
-    l.querySelector("input").addEventListener("change", ev => { cls.forEach(c => { ev.target.checked ? (visiveis.add(c), grupos[c].addTo(mapa)) : (visiveis.delete(c), grupos[c].remove()); }); lista(); });
+    l.querySelector("input").addEventListener("change", ev => { cls.forEach(c => ev.target.checked ? visiveis.add(c) : visiveis.delete(c)); aplicarFiltros(); });
     f.appendChild(l);
   }
+  [buscaEl, ordemEl, finEl, semCanalEl, alugEl].forEach(el => el.addEventListener("input", aplicarFiltros));
+  [ordemEl, finEl, semCanalEl, alugEl].forEach(el => el.addEventListener("change", aplicarFiltros));
 
-  function lista(){
+  function filtrar(){
+    const q = norm(buscaEl.value.trim());
+    const ord = ordemEl.value;
+    const out = pts.filter(p => {
+      if (!visiveis.has(p.classe)) return false;
+      if (finEl.checked && !p.financia) return false;
+      if (semCanalEl.checked && p.entorno && p.entorno.alerta_alagamento) return false;
+      if (alugEl.checked && !p.aluguel) return false;
+      if (q && !norm(`${p.nome} ${p.bairro} ${p.endereco}`).includes(q)) return false;
+      return true;
+    });
+    if (ord === "yield") out.sort((a, b) => (b.yield_anual ?? -1) - (a.yield_anual ?? -1) || (a.desconto ?? 0) - (b.desconto ?? 0));
+    else if (ord === "entorno") out.sort((a, b) => ((b.entorno && b.entorno.nota) ?? -1) - ((a.entorno && a.entorno.nota) ?? -1) || (a.desconto ?? 0) - (b.desconto ?? 0));
+    else if (ord === "preco") out.sort((a, b) => (a.preco ?? 0) - (b.preco ?? 0));
+    else out.sort((a, b) => ORDEM.indexOf(a.classe) - ORDEM.indexOf(b.classe) || (a.desconto ?? 0) - (b.desconto ?? 0));
+    return out;
+  }
+
+  function aplicarFiltros(){
+    const listaVis = filtrar();
+    const ids = new Set(listaVis.map(p => p.id));
+    grpPins.clearLayers();
+    for (const p of pts) {
+      if (!ids.has(p.id)) continue;
+      const {m, circ} = camadasPin[p.id];
+      if (circ) circ.addTo(grpPins);
+      m.addTo(grpPins);
+    }
     const el = document.getElementById("lista"); el.innerHTML = "";
-    for (const p of pts.filter(p => visiveis.has(p.classe))) {
+    if (!listaVis.length) {
+      el.innerHTML = `<div style="padding:16px;color:#565e6a;font-size:13px">Nenhum imóvel encontrado com esses filtros.</div>`;
+      return listaVis;
+    }
+    for (const p of listaVis) {
       const it = document.createElement("div");
       it.className = "item"; it.id = "i" + p.id; it.style.borderLeftColor = COR[p.classe];
       const ruim = ["CEP","rua","bairro"].includes(p.precisao);
+      const tags = [];
+      if (p.yield_anual != null) tags.push(`<span class="tag bom">yield ${(p.yield_anual * 100).toFixed(1).replace(".", ",")}% a.a.</span>`);
+      if (p.entorno) tags.push(`<span class="tag">entorno ${p.entorno.nota}/10</span>`);
+      if (p.entorno && p.entorno.alerta_alagamento) tags.push(`<span class="tag alerta">canal ${p.entorno.canal_m} m</span>`);
+      if (p.financia) tags.push(`<span class="tag">financia</span>`);
       it.innerHTML = `<span class="selo" style="background:${COR[p.classe]}">${esc(p.classe)}</span> <b>${esc(p.nome)}</b>
         <div class="l2">${esc(p.tipo)} · ${Math.round(p.area || 0)} m² · ${esc(p.bairro)}${p.unidade ? " · " + esc(p.unidade) : ""}</div>
         <div class="l3"><b>${brl(p.preco)}</b>${p.mercado ? ` · mercado ${brl(p.mercado)} · <b style="color:${COR[p.classe]}">${pct(p.desconto)}</b>` : ""}
-        <span class="prec ${ruim ? "ruim" : ""}">${PREC[p.precisao]}</span></div>`;
+        <span class="prec ${ruim ? "ruim" : ""}">${PREC[p.precisao]}</span></div>`
+        + (tags.length ? `<div class="tags">${tags.join("")}</div>` : "");
       it.addEventListener("click", () => abrir(p, true));
       el.appendChild(it);
     }
+    return listaVis;
   }
   function marcar(id){
     document.querySelectorAll(".item.ativo").forEach(e => e.classList.remove("ativo"));
@@ -282,8 +360,7 @@ function montar(d){
     el.addEventListener("click", () => { if (movel() && !("ontouchstart" in window)) mover(app.dataset.folha === "cheia" ? -2 : 1); });
   }
   mapa.on("click", () => { if (movel()) { fechar(); folha("baixa"); } });
-  lista();
-  const vis = pts.filter(p => visiveis.has(p.classe));
+  const vis = aplicarFiltros();
   if (vis.length) mapa.fitBounds(L.latLngBounds(vis.map(p => [p.lat,p.lng])).pad(0.1), movel() ? {paddingBottomRight:[0, 140]} : {});
 }
 
@@ -298,7 +375,8 @@ function popup(p){
   if (p.mercado) s += `<span>Mercado estimado</span><span>${brl(p.mercado)}</span><span>Abaixo do mercado</span><b style="color:${cor}">${pct(p.desconto)}</b>
     <span>Margem pessimista</span><span style="${p.margem < 0 ? "color:#a8261b" : ""}">${pct(p.margem)} (sobra ${brl(p.sobra)})</span>
     <span>Comparado com</span><span>${p.n} anúncios do ${esc(p.base)}</span>`;
-  s += `<span>Etapa</span><span>${prazo}</span>`;
+  const pag = p.financia && p.fgts ? "financia e FGTS" : p.financia ? "aceita financiamento" : p.fgts ? "FGTS / à vista (sem financ.)" : "só à vista";
+  s += `<span>Etapa</span><span>${prazo}</span><span>Pagamento</span><span>${pag}</span>`;
   if (p.aluguel) {
     const baseLoc = {"condomínio":"do condomínio","bairro":"do bairro","região":"da região","cidade":"da cidade"}[p.aluguel_base] || ("do " + esc(p.aluguel_base));
     s += `<span>Aluguel estimado</span><span>${brl(p.aluguel)}/mês${p.yield_anual != null ? ` · ${(p.yield_anual * 100).toFixed(1).replace(".", ",")}% a.a.` : ""} · ${p.aluguel_n} anúncio${p.aluguel_n === 1 ? "" : "s"} ${baseLoc}</span>`;
@@ -309,17 +387,18 @@ function popup(p){
     const tr = [];
     if (e.onibus_m != null) tr.push(`ônibus a ${e.onibus_m} m${e.linhas_500m ? ` (até ${e.linhas_500m} linhas)` : e.onibus_500m ? ` (${e.onibus_500m} paradas em 500 m)` : ""}`);
     if (e.metro_m != null) tr.push(`metrô/VLT a ${e.metro_m >= 1000 ? (e.metro_m / 1000).toFixed(1).replace(".", ",") + " km" : e.metro_m + " m"}${e.metro_nome ? " (" + esc(e.metro_nome) + ")" : ""}`);
-    s += `<span>Entorno</span><span><b>${e.nota}/10</b></span>`;
+    s += `<span>Entorno</span><span><b>${e.nota}/10</b> (transp., merc., saúde, esc.)</span>`;
     if (tr.length) s += `<span>Transporte</span><span>${tr.join(" · ")}</span>`;
     s += `<span>Serviços (1 km)</span><span>${e.mercados_1km} mercado(s)/feira · ${e.farmacias_1km} farm. · ${e.escolas_1km} esc. · ${e.saude_1km} saúde</span>`;
     if (e.idh) {
       const iv = e.idh.valor.toFixed(3).replace(".", ",");
-      if (e.idh.escopo === "bairro") s += `<span>IDH / Renda</span><span>${iv} (${esc(e.idh.rank || "")} · renda ${e.idh.renda.toFixed(2).replace(".", ",")})</span>`;
-      else s += `<span>IDHM cidade</span><span>${iv}</span>`;
+      if (e.idh.escopo === "bairro") s += `<span>IDH / Renda</span><span>${iv} (${esc(e.idh.rank || "")} de 119 · renda ${e.idh.renda.toFixed(2).replace(".", ",")})</span>`;
+      else s += `<span>IDHM cidade</span><span>${iv} (IBGE)</span>`;
     }
     if (e.ais) {
-      const st = e.seguranca && e.seguranca.cvli_mes != null ? ` (${e.seguranca.cvli_mes} CVLI · ${esc(e.seguranca.referencia || "")})` : " (ref. SSPDS-CE)";
-      s += `<span>Segurança</span><span>${esc(e.ais)}${st}</span>`;
+      const desc = e.ais_desc ? ` — ${esc(e.ais_desc)}` : "";
+      const st = e.seguranca && e.seguranca.cvli_mes != null ? ` · ${e.seguranca.cvli_mes} CVLI (${esc(e.seguranca.referencia || "")})` : " (ref. SSPDS-CE)";
+      s += `<span>Segurança</span><span><b>${esc(e.ais)}</b>${desc}${st}</span>`;
     }
     if (e.alerta_alagamento) s += `<span>Drenagem</span><span style="color:#a8261b"><b>canal a ${e.canal_m} m</b> — conferir alagamento</span>`;
   }
@@ -361,8 +440,9 @@ function tooltipRegiao(r){
     else ls.push(`IDHM cidade: <b>${iv}</b>`);
   }
   if (r.ais) {
-    const st = r.seg && r.seg.cvli_mes != null ? ` (${r.seg.cvli_mes} CVLI · ${esc(r.seg.referencia || "")})` : " (ref. SSPDS-CE)";
-    ls.push(`Segurança: <b>${esc(r.ais)}</b>${st}`);
+    const desc = r.ais_desc ? ` — ${esc(r.ais_desc)}` : "";
+    const st = r.seg && r.seg.cvli_mes != null ? ` · ${r.seg.cvli_mes} CVLI (${esc(r.seg.referencia || "")})` : " (ref. SSPDS-CE)";
+    ls.push(`Segurança: <b>${esc(r.ais)}</b>${desc}${st}`);
   }
   if (r.n > 0) {
     const pts = [`${r.n} imóvel(is)` + (r.fortes ? ` (${r.fortes} Forte)` : "")];
@@ -490,27 +570,32 @@ function montarCamadasRegiao(mapa, c, renderer){
     if (!legEl) return;
     const h = [];
     if (modo === "idh") {
-      h.push('<div class="leg-item"><span class="leg-sw" style="background:#dc2626"></span> IDH &lt; 0,25</div>',
-        '<div class="leg-item"><span class="leg-sw" style="background:#f59e0b"></span> 0,25 a 0,40</div>',
-        '<div class="leg-item"><span class="leg-sw" style="background:#84cc16"></span> 0,40 a 0,60</div>',
-        '<div class="leg-item"><span class="leg-sw" style="background:#16a34a"></span> &ge; 0,60</div>',
+      h.push('<div class="leg-nota"><b>IDH-B (Fortaleza):</b> índice oficial da Prefeitura (0 a 1 entre 119 bairros; 1º = maior). Cidades da RMF usam IDHM municipal (IBGE).</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#dc2626"></span> IDH &lt; 0,25 (baixo)</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#f59e0b"></span> 0,25 a 0,40 (médio-baixo)</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#84cc16"></span> 0,40 a 0,60 (médio)</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#16a34a"></span> &ge; 0,60 (alto)</div>',
         '<div class="leg-item"><span class="leg-sw" style="background:rgba(100,116,139,.15);border:1px dashed #475569"></span> RMF (ver IDHM ao tocar)</div>');
     } else if (modo === "ais") {
+      const nomes = c.ais_nomes || {};
       const aisPresentes = [...new Set((c.regioes || []).map(r => r.ais).filter(Boolean))]
         .sort((a, b) => parseInt(a.replace(/\D/g, ""), 10) - parseInt(b.replace(/\D/g, ""), 10));
-      h.push('<div style="display:flex;flex-wrap:wrap;gap:4px 8px">' + aisPresentes.map(a =>
-        `<span class="leg-item" style="margin:0"><span class="leg-sw" style="background:${COR_AIS[a] || "#64748b"}"></span>${esc(a)}</span>`).join("") + '</div>');
+      h.push('<div class="leg-nota"><b>AIS = Área Integrada de Segurança</b> da SSPDS-CE (território usado no policiamento e nas estatísticas criminais).</div>');
+      h.push(aisPresentes.map(a =>
+        `<div class="leg-ais"><span class="leg-sw" style="background:${COR_AIS[a] || "#64748b"}"></span><span><b>${esc(a)}</b>${nomes[a] ? ` — ${esc(nomes[a])}` : ""}</span></div>`).join(""));
+      h.push('<div style="margin-top:4px"><a href="https://www.supesp.ce.gov.br/painel_dinamico/" target="_blank" rel="noopener">Ver estatísticas oficiais (SUPESP) ↗</a></div>');
     } else if (modo === "alug") {
-      h.push('<div class="leg-item"><span class="leg-sw" style="background:#93c5fd"></span> &lt; R$ 20/m²</div>',
+      h.push('<div class="leg-nota">Mediana do aluguel estimado/m² dos imóveis do radar na região (1º quartil no bairro/cidade).</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#93c5fd"></span> &lt; R$ 20/m²</div>',
         '<div class="leg-item"><span class="leg-sw" style="background:#3b82f6"></span> R$ 20–28/m²</div>',
         '<div class="leg-item"><span class="leg-sw" style="background:#1d4ed8"></span> R$ 28–38/m²</div>',
         '<div class="leg-item"><span class="leg-sw" style="background:#1e3a8a"></span> &gt; R$ 38/m²</div>',
         '<div class="leg-item"><span class="leg-sw" style="background:#cbd5e1"></span> Sem amostra de aluguel</div>');
     }
-    if (on.canais) h.push('<div class="leg-item"><span class="leg-line" style="background:#0284c7"></span> Canal / drenagem</div>');
-    if (on.metro) h.push('<div class="leg-item"><span class="leg-dot" style="background:#7c3aed"></span> Metrô / VLT</div>');
+    if (on.canais) h.push('<div class="leg-item"><span class="leg-line" style="background:#0284c7"></span> Canal / drenagem (alerta ≤ 150 m)</div>');
+    if (on.metro) h.push('<div class="leg-item"><span class="leg-dot" style="background:#7c3aed"></span> Metrô / VLT (estações)</div>');
     if (on.onibus) h.push('<div class="leg-item"><span class="leg-dot" style="background:#0369a1"></span> Ônibus (5+ linhas) · <span class="leg-dot" style="background:#0ea5e9"></span> 1–4 · <span class="leg-dot" style="background:#64748b"></span> OSM</div>');
-    if (on.merc) h.push('<div class="leg-item"><span class="leg-dot" style="background:#ea580c"></span> Feira livre · <span class="leg-dot" style="background:#16a34a"></span> Supermercado</div>');
+    if (on.merc) h.push('<div class="leg-item"><span class="leg-dot" style="background:#ea580c"></span> Feira livre (dia/horário no toque) · <span class="leg-dot" style="background:#16a34a"></span> Mercado</div>');
     if (on.serv) h.push('<div class="leg-item"><span class="leg-dot" style="background:#0d9488"></span> Farm. · <span class="leg-dot" style="background:#4f46e5"></span> Esc. · <span class="leg-dot" style="background:#e11d48"></span> Saúde</div>');
     legEl.innerHTML = h.join("");
   }
