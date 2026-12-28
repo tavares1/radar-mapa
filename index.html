@@ -54,6 +54,25 @@
   .det .pop .links a{margin:0;text-align:center;padding:12px 4px;border-radius:8px;background:var(--mod);color:#fff;text-decoration:none;font-size:14px}
   .det .pop .links a:first-child{background:var(--forte)}
   .det .pop .cond,.det .pop .aviso{font-size:13px}
+  /* Painel de camadas da região */
+  .camadas{background:var(--bg);border:1px solid var(--bd);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.15);
+    width:244px;font-size:12px;color:var(--tx);overflow:hidden}
+  .camadas-topo{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--bg);
+    border:0;padding:8px 10px;font:bold 12px Arial,Helvetica,sans-serif;color:var(--tx);cursor:pointer;text-align:left}
+  .camadas-topo:hover{background:var(--bx)}
+  .camadas-corpo{border-top:1px solid var(--bd);padding:8px 10px;max-height:58vh;overflow-y:auto}
+  .camadas.fechado .camadas-corpo{display:none}
+  .camadas.fechado{width:auto}
+  .cam-sec{font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;color:var(--mu);margin:6px 0 4px}
+  .cam-sec:first-child{margin-top:0}
+  .cam-opt{display:flex;align-items:center;gap:6px;padding:2px 0;cursor:pointer;user-select:none}
+  .cam-opt input{margin:0}
+  .legenda{border-top:1px solid var(--bd);margin-top:7px;padding-top:6px;font-size:11px;color:var(--mu);line-height:1.45}
+  .leg-item{display:flex;align-items:center;gap:6px;margin:2px 0}
+  .leg-sw{display:inline-block;width:12px;height:10px;border-radius:2px;flex:none;border:1px solid rgba(0,0,0,.15)}
+  .leg-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+  .leg-line{display:inline-block;width:14px;height:3px;border-radius:2px;flex:none}
+  .reg-tip b{color:var(--tx)}
   /* Celular: mapa em tela cheia e a lista numa gaveta que sobe de baixo (baixa / meia / cheia) */
   @media (max-width:760px){
     html,body{overflow:hidden}
@@ -115,7 +134,7 @@
       <p><b>Cor do pin = classe.</b> Verde: <b>Forte</b> (≥35% abaixo do mercado, margem pessimista ≥9%, comparado no próprio condomínio). Âmbar: <b>Condicional</b> (bom, mas há algo a confirmar). Azul: <b>Moderado</b> (20–30% abaixo). Cinza: sem desconto ou sem comparação.</p>
       <p><b>Círculo tracejado = incerteza da posição.</b> Sem círculo: achamos o número exato. Círculo pequeno: achamos o condomínio. Círculo grande: só o CEP, a rua ou o bairro; o imóvel está em algum ponto dentro dele. Antes de decidir, confira no <b>Street View</b> (link em cada imóvel) e na ficha da Caixa.</p>
       <p><b>Margem pessimista:</b> se você revendesse 15% abaixo do mercado e pagasse 5% de ITBI e registro, mais dívidas de até 10% da avaliação, quanto sobraria, em % da venda.</p>
-      <p>Use o botão de camadas (canto do mapa) para alternar entre mapa de ruas e satélite.</p>
+      <p>Use o botão <b>Camadas da região</b> no mapa para visualizar <b>IDH / Renda</b>, <b>Segurança (AIS)</b>, <b>Aluguel (R$/m²)</b>, <b>Canais / Alagamento</b>, <b>Metrô/VLT</b>, <b>Ônibus</b>, <b>Supermercados e Feiras</b> diretamente nos bairros. Use o botão de camadas no canto superior para alternar entre ruas e satélite.</p>
     </details>
     <div id="lista"></div>
     <div id="detalhe"></div>
@@ -185,6 +204,13 @@ function montar(d){
   ORDEM.forEach(c => grupos[c] = L.layerGroup().addTo(mapa));
   const visiveis = new Set(["Forte","Condicional","Moderado"]);
   grupos["Sem desconto"].remove(); grupos["Sem comparação"].remove();
+
+  // Camadas espaciais da região (ficam abaixo dos pins dos imóveis)
+  mapa.createPane("paneRegioes").style.zIndex = 310;
+  mapa.createPane("paneCanais").style.zIndex = 320;
+  mapa.createPane("panePois").style.zIndex = 330;
+  const canvasPois = L.canvas({pane: "panePois"});
+  if (d.camadas) montarCamadasRegiao(mapa, d.camadas, canvasPois);
 
   for (const p of pts) {
     const cor = COR[p.classe], forte = p.classe === "Forte";
@@ -303,6 +329,191 @@ function popup(p){
   s += `<div class="links"><a href="${esc(p.url)}" target="_blank" rel="noopener">Ficha na Caixa</a><a href="${sv}" target="_blank" rel="noopener">Street View</a><a href="${gm}" target="_blank" rel="noopener">Google Maps</a></div>
     <div class="aviso"><b>Posição:</b> ${PREC[p.precisao]}${p.raio > 50 ? ` (até ~${p.raio >= 1000 ? (p.raio/1000).toLocaleString("pt-BR") + " km" : p.raio + " m"} de erro)` : ""}.<br>Endereço da Caixa: ${esc(p.endereco)}</div></div>`;
   return s;
+}
+
+const COR_AIS = {"AIS 1":"#0f766e","AIS 2":"#c2410c","AIS 3":"#7c3aed","AIS 4":"#be123c","AIS 5":"#1d4ed8",
+  "AIS 7":"#15803d","AIS 9":"#b45309","AIS 10":"#0284c7","AIS 11":"#6d28d9","AIS 13":"#059669","AIS 14":"#db2777"};
+const corIdh = v => v == null ? "#94a3b8" : v < 0.25 ? "#dc2626" : v < 0.40 ? "#f59e0b" : v < 0.60 ? "#84cc16" : "#16a34a";
+const corAlug = v => v == null ? "#cbd5e1" : v < 20 ? "#93c5fd" : v < 28 ? "#3b82f6" : v < 38 ? "#1d4ed8" : "#1e3a8a";
+
+function estiloRegiao(r, modo){
+  if (modo === "idh") {
+    if (!r.idh || r.idh.escopo !== "bairro") return {color:"#475569", weight:1.5, dashArray:"6 5", fillColor:"#64748b", fillOpacity:0.08};
+    return {color:"#334155", weight:0.9, dashArray:null, fillColor:corIdh(r.idh.valor), fillOpacity:0.28};
+  }
+  if (modo === "ais") {
+    const c = COR_AIS[r.ais] || "#64748b";
+    return {color:c, weight:r.cidade === "FORTALEZA" ? 1.2 : 1.8, dashArray:r.cidade === "FORTALEZA" ? null : "6 5", fillColor:c, fillOpacity:0.22};
+  }
+  if (modo === "alug") {
+    const tem = r.alug_m2 != null;
+    return {color:tem ? "#1e3a8a" : "#94a3b8", weight:0.9, dashArray:r.cidade === "FORTALEZA" ? null : "6 5", fillColor:corAlug(r.alug_m2), fillOpacity:tem ? 0.34 : 0.08};
+  }
+  return {opacity:0, fillOpacity:0};
+}
+
+function tooltipRegiao(r){
+  const tit = r.cidade === "FORTALEZA" ? esc(r.nome) : `${esc(r.nome)} (município)`;
+  const ls = [`<b>${tit}</b>`];
+  if (r.idh) {
+    const iv = r.idh.valor.toFixed(3).replace(".", ",");
+    if (r.idh.escopo === "bairro") ls.push(`IDH: <b>${iv}</b> (${esc(r.idh.rank || "")} · renda ${r.idh.renda.toFixed(2).replace(".", ",")})`);
+    else ls.push(`IDHM cidade: <b>${iv}</b>`);
+  }
+  if (r.ais) {
+    const st = r.seg && r.seg.cvli_mes != null ? ` (${r.seg.cvli_mes} CVLI · ${esc(r.seg.referencia || "")})` : " (ref. SSPDS-CE)";
+    ls.push(`Segurança: <b>${esc(r.ais)}</b>${st}`);
+  }
+  if (r.n > 0) {
+    const pts = [`${r.n} imóvel(is)` + (r.fortes ? ` (${r.fortes} Forte)` : "")];
+    if (r.desc != null) pts.push(`desc. med. ${pct(r.desc)}`);
+    if (r.alug_m2 != null) pts.push(`aluguel ~R$ ${r.alug_m2.toFixed(0)}/m²`);
+    ls.push(`Radar: ${pts.join(" · ")}`);
+  } else {
+    ls.push(`<span style="color:#565e6a">Sem imóveis ativos da Caixa</span>`);
+  }
+  return `<div class="reg-tip">${ls.join("<br>")}</div>`;
+}
+
+function montarCamadasRegiao(mapa, c, renderer){
+  let modo = "idh";
+  const grpReg = L.layerGroup().addTo(mapa);
+  const polys = [];
+  for (const r of (c.regioes || [])) {
+    const p = L.polygon(r.rings, {pane:"paneRegioes", ...estiloRegiao(r, modo)});
+    p.bindTooltip(tooltipRegiao(r), {sticky:true, direction:"top", opacity:0.96});
+    p.on("mouseover", () => { if (modo !== "off") p.setStyle({weight:2.5, fillOpacity:0.44}); });
+    p.on("mouseout", () => { if (modo !== "off") p.setStyle(estiloRegiao(r, modo)); });
+    p.addTo(grpReg);
+    polys.push({p, r});
+  }
+  const aplicarModo = m => {
+    modo = m;
+    if (m === "off") grpReg.remove();
+    else { grpReg.addTo(mapa); polys.forEach(({p, r}) => p.setStyle(estiloRegiao(r, m))); }
+    atualizarLegenda();
+  };
+
+  // Canais / drenagem (ligada por padrão)
+  const grpCanais = L.layerGroup().addTo(mapa);
+  for (const ln of (c.canais || [])) {
+    L.polyline(ln, {pane:"paneCanais", color:"#38bdf8", weight:7, opacity:0.24, interactive:false}).addTo(grpCanais);
+    L.polyline(ln, {pane:"paneCanais", color:"#0284c7", weight:2, opacity:0.82})
+      .bindTooltip("Canal / drenagem — conferir risco de alagamento", {sticky:true}).addTo(grpCanais);
+  }
+
+  // Metrô e VLT (ligada por padrão)
+  const grpMetro = L.layerGroup().addTo(mapa);
+  for (const [lat, lng, nm] of (c.metro || [])) {
+    L.circleMarker([lat, lng], {pane:"panePois", renderer, radius:6, color:"#fff", weight:1.5, fillColor:"#7c3aed", fillOpacity:0.95})
+      .bindTooltip(`Metrô/VLT${nm ? ": " + esc(nm) : ""}`, {direction:"top"}).addTo(grpMetro);
+  }
+
+  // Ônibus Etufor/OSM (desligada por padrão; canvas para alto desempenho)
+  const grpOnibus = L.layerGroup();
+  for (const [lat, lng, nl] of (c.onibus || [])) {
+    const forte = nl >= 5, med = nl > 0;
+    L.circleMarker([lat, lng], {pane:"panePois", renderer, radius:forte ? 4 : 2.6, stroke:false,
+      fillColor:forte ? "#0369a1" : med ? "#0ea5e9" : "#64748b", fillOpacity:forte ? 0.85 : 0.6})
+      .bindTooltip(med ? `Parada · ${nl} linha${nl === 1 ? "" : "s"}` : "Parada de ônibus", {direction:"top"}).addTo(grpOnibus);
+  }
+
+  // Supermercados e Feiras Livres (desligada por padrão)
+  const grpMerc = L.layerGroup();
+  for (const [lat, lng, nm, dia, hor] of (c.feiras || [])) {
+    L.circleMarker([lat, lng], {pane:"panePois", renderer, radius:5, color:"#fff", weight:1, fillColor:"#ea580c", fillOpacity:0.92})
+      .bindTooltip(`<b>Feira:</b> ${esc(nm || "Feira livre")}${dia ? `<br>${esc(dia)} ${esc(hor || "")}` : ""}`, {direction:"top"}).addTo(grpMerc);
+  }
+  for (const [lat, lng, nm] of (c.mercados || [])) {
+    L.circleMarker([lat, lng], {pane:"panePois", renderer, radius:3.6, stroke:false, fillColor:"#16a34a", fillOpacity:0.82})
+      .bindTooltip(`Mercado${nm ? ": " + esc(nm) : ""}`, {direction:"top"}).addTo(grpMerc);
+  }
+
+  // Escolas, Farmácias e Saúde (desligada por padrão)
+  const grpServ = L.layerGroup();
+  for (const [lat, lng] of (c.farmacias || [])) {
+    L.circleMarker([lat, lng], {pane:"panePois", renderer, radius:3, stroke:false, fillColor:"#0d9488", fillOpacity:0.8})
+      .bindTooltip("Farmácia", {direction:"top"}).addTo(grpServ);
+  }
+  for (const [lat, lng] of (c.escolas || [])) {
+    L.circleMarker([lat, lng], {pane:"panePois", renderer, radius:3, stroke:false, fillColor:"#4f46e5", fillOpacity:0.75})
+      .bindTooltip("Escola", {direction:"top"}).addTo(grpServ);
+  }
+  for (const [lat, lng] of (c.saude || [])) {
+    L.circleMarker([lat, lng], {pane:"panePois", renderer, radius:3.5, stroke:false, fillColor:"#e11d48", fillOpacity:0.82})
+      .bindTooltip("Hospital / clínica", {direction:"top"}).addTo(grpServ);
+  }
+
+  const overlays = [
+    ["canais", "Canais / alagamento", grpCanais, true],
+    ["metro", "Metrô e VLT", grpMetro, true],
+    ["onibus", "Ônibus (paradas e linhas)", grpOnibus, false],
+    ["merc", "Supermercados e feiras", grpMerc, false],
+    ["serv", "Escolas, farmácias e saúde", grpServ, false],
+  ];
+  const on = Object.fromEntries(overlays.map(([k, , , v]) => [k, v]));
+
+  const ctrl = L.control({position: "bottomright"});
+  let legEl = null;
+  ctrl.onAdd = () => {
+    const div = L.DomUtil.create("div", "camadas" + (movel() ? " fechado" : ""));
+    L.DomEvent.disableClickPropagation(div);
+    L.DomEvent.disableScrollPropagation(div);
+    div.innerHTML = `<button type="button" class="camadas-topo" id="cam-tog"><span>Camadas da região</span><span id="cam-seta">${movel() ? "▸" : "▾"}</span></button>
+      <div class="camadas-corpo">
+        <div class="cam-sec">Cor da região (passe o mouse/toque)</div>
+        ${[["idh","IDH / Renda (bairros)"],["ais","Segurança (AIS)"],["alug","Aluguel estimado (R$/m²)"],["off","Desligada"]]
+          .map(([v, t]) => `<label class="cam-opt"><input type="radio" name="regmodo" value="${v}"${v === modo ? " checked" : ""}> ${t}</label>`).join("")}
+        <div class="cam-sec">Sobrepor no mapa</div>
+        ${overlays.map(([k, t, , v]) => `<label class="cam-opt"><input type="checkbox" data-ov="${k}"${v ? " checked" : ""}> ${t}</label>`).join("")}
+        <div class="legenda" id="cam-leg"></div>
+      </div>`;
+    div.querySelector("#cam-tog").addEventListener("click", () => {
+      const f = div.classList.toggle("fechado");
+      div.querySelector("#cam-seta").textContent = f ? "▸" : "▾";
+    });
+    div.querySelectorAll('input[name="regmodo"]').forEach(el => el.addEventListener("change", () => aplicarModo(el.value)));
+    overlays.forEach(([k, , g]) => {
+      div.querySelector(`input[data-ov="${k}"]`).addEventListener("change", ev => {
+        on[k] = ev.target.checked;
+        on[k] ? g.addTo(mapa) : g.remove();
+        atualizarLegenda();
+      });
+    });
+    legEl = div.querySelector("#cam-leg");
+    atualizarLegenda();
+    return div;
+  };
+  ctrl.addTo(mapa);
+
+  function atualizarLegenda(){
+    if (!legEl) return;
+    const h = [];
+    if (modo === "idh") {
+      h.push('<div class="leg-item"><span class="leg-sw" style="background:#dc2626"></span> IDH &lt; 0,25</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#f59e0b"></span> 0,25 a 0,40</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#84cc16"></span> 0,40 a 0,60</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#16a34a"></span> &ge; 0,60</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:rgba(100,116,139,.15);border:1px dashed #475569"></span> RMF (ver IDHM ao tocar)</div>');
+    } else if (modo === "ais") {
+      const aisPresentes = [...new Set((c.regioes || []).map(r => r.ais).filter(Boolean))]
+        .sort((a, b) => parseInt(a.replace(/\D/g, ""), 10) - parseInt(b.replace(/\D/g, ""), 10));
+      h.push('<div style="display:flex;flex-wrap:wrap;gap:4px 8px">' + aisPresentes.map(a =>
+        `<span class="leg-item" style="margin:0"><span class="leg-sw" style="background:${COR_AIS[a] || "#64748b"}"></span>${esc(a)}</span>`).join("") + '</div>');
+    } else if (modo === "alug") {
+      h.push('<div class="leg-item"><span class="leg-sw" style="background:#93c5fd"></span> &lt; R$ 20/m²</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#3b82f6"></span> R$ 20–28/m²</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#1d4ed8"></span> R$ 28–38/m²</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#1e3a8a"></span> &gt; R$ 38/m²</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#cbd5e1"></span> Sem amostra de aluguel</div>');
+    }
+    if (on.canais) h.push('<div class="leg-item"><span class="leg-line" style="background:#0284c7"></span> Canal / drenagem</div>');
+    if (on.metro) h.push('<div class="leg-item"><span class="leg-dot" style="background:#7c3aed"></span> Metrô / VLT</div>');
+    if (on.onibus) h.push('<div class="leg-item"><span class="leg-dot" style="background:#0369a1"></span> Ônibus (5+ linhas) · <span class="leg-dot" style="background:#0ea5e9"></span> 1–4 · <span class="leg-dot" style="background:#64748b"></span> OSM</div>');
+    if (on.merc) h.push('<div class="leg-item"><span class="leg-dot" style="background:#ea580c"></span> Feira livre · <span class="leg-dot" style="background:#16a34a"></span> Supermercado</div>');
+    if (on.serv) h.push('<div class="leg-item"><span class="leg-dot" style="background:#0d9488"></span> Farm. · <span class="leg-dot" style="background:#4f46e5"></span> Esc. · <span class="leg-dot" style="background:#e11d48"></span> Saúde</div>');
+    legEl.innerHTML = h.join("");
+  }
 }
 </script>
 </body>
