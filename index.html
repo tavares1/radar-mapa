@@ -31,9 +31,19 @@
   .prec.ruim{color:var(--red);border-color:#e3b3ad}
   .controles{padding:8px 16px;border-bottom:1px solid var(--bd);background:var(--bx);display:flex;flex-direction:column;gap:6px}
   .controles-linha{display:flex;gap:6px}
-  .controles input[type=search],.controles select{font:12px Arial,Helvetica,sans-serif;padding:5px 7px;border:1px solid var(--bd);border-radius:4px;background:#fff;color:var(--tx)}
+  .controles-selects{display:grid;gap:6px}
+  .controles-selects.s2{grid-template-columns:1fr 1fr}
+  .controles-selects.s3{grid-template-columns:1fr 1fr 1fr}
+  .controles input[type=search],.controles select{font:12px Arial,Helvetica,sans-serif;padding:5px 7px;border:1px solid var(--bd);border-radius:4px;background:#fff;color:var(--tx);min-width:0;width:100%}
   .controles input[type=search]{flex:1;min-width:0}
-  .controles select{flex:none}
+  .controles-linha select{flex:none;width:auto}
+  .controles-resumo{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--mu);padding-top:1px}
+  .btn-limpar{background:none;border:0;color:var(--mod);font:bold 11px Arial,Helvetica,sans-serif;cursor:pointer;padding:0;text-decoration:underline;display:none}
+  .btn-limpar.show{display:inline}
+  .tag.seg-baixo{color:#14532d;border-color:#bbf7d0;background:#f0fdf4}
+  .tag.seg-mod{color:#854d0e;border-color:#fde68a;background:#fefce8}
+  .tag.seg-elev{color:#9a3412;border-color:#fed7aa;background:#fff7ed;font-weight:bold}
+  .tag.seg-crit{color:#991b1b;border-color:#fecaca;background:#fef2f2;font-weight:bold}
   .controles-checks{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--tx)}
   .controles-checks label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
   .controles-checks input{margin:0}
@@ -201,15 +211,46 @@
     <div class="filtros" id="filtros"></div>
     <div class="controles" id="controles">
       <div class="controles-linha">
-        <input type="search" id="busca" placeholder="Buscar condomínio ou bairro…">
+        <input type="search" id="busca" placeholder="Buscar condomínio, bairro ou cidade…">
         <select id="ordem" title="Ordenar lista">
           <option value="padrao">Classe e desconto</option>
           <option value="score">Melhor score (0–100)</option>
+          <option value="seguranca">Mais seguro primeiro</option>
           <option value="yield">Maior yield (aluguel)</option>
           <option value="entorno">Melhor entorno</option>
           <option value="queda">Maior queda acumulada</option>
           <option value="tempo">Mais tempo no radar</option>
           <option value="preco">Menor preço</option>
+        </select>
+      </div>
+      <div class="controles-selects s2">
+        <select id="f-cidade" title="Filtrar por cidade"><option value="">Todas as cidades</option></select>
+        <select id="f-tipo" title="Filtrar por tipo">
+          <option value="">Todos os tipos</option>
+          <option value="Apartamento">Apartamento</option>
+          <option value="Casa">Casa / Sobrado</option>
+          <option value="Outros">Terreno / Outros</option>
+        </select>
+      </div>
+      <div class="controles-selects s3">
+        <select id="f-seg" title="Filtrar por nível de segurança">
+          <option value="">Segurança: todas</option>
+          <option value="bm">Baixo ou Moderado</option>
+          <option value="nc">Sem risco Crítico</option>
+          <option value="crit">Apenas Crítico</option>
+        </select>
+        <select id="f-preco" title="Preço máximo">
+          <option value="">Preço: todos</option>
+          <option value="120000">Até R$ 120 mil</option>
+          <option value="180000">Até R$ 180 mil</option>
+          <option value="250000">Até R$ 250 mil</option>
+          <option value="400000">Até R$ 400 mil</option>
+        </select>
+        <select id="f-score" title="Score mínimo">
+          <option value="">Score: todos</option>
+          <option value="50">Score ≥ 50</option>
+          <option value="65">Score ≥ 65</option>
+          <option value="75">Score ≥ 75</option>
         </select>
       </div>
       <div class="controles-checks">
@@ -218,6 +259,10 @@
         <label><input type="checkbox" id="f-alug"> Com aluguel</label>
         <label><input type="checkbox" id="f-hist"> Queda ou mudou etapa</label>
       </div>
+      <div class="controles-resumo">
+        <span id="cont-vis"></span>
+        <button type="button" id="f-limpar" class="btn-limpar">Limpar filtros</button>
+      </div>
     </div>
     <div id="rolar">
     <details>
@@ -225,7 +270,7 @@
       <p><b>Cor do pin = classe.</b> Verde: <b>Forte</b> (≥35% abaixo do mercado, margem pessimista ≥9%, comparado no próprio condomínio). Âmbar: <b>Condicional</b> (bom, mas há algo a confirmar). Azul: <b>Moderado</b> (20–30% abaixo). Cinza: sem desconto ou sem comparação.</p>
       <p><b>Círculo tracejado = incerteza da posição.</b> Sem círculo: achamos o número exato. Círculo pequeno: condomínio. Círculo grande: só CEP, rua ou bairro. Antes de decidir, confira no <b>Street View</b> e na ficha da Caixa.</p>
       <p><b>Margem pessimista:</b> se você revendesse 15% abaixo do mercado e pagasse 5% de ITBI/registro mais dívidas de até 10% da avaliação, quanto sobraria (% da venda).</p>
-      <p><b>AIS (Segurança):</b> Área Integrada de Segurança da SSPDS-CE — divisão territorial usada no policiamento e nas estatísticas criminais (ex.: AIS 1 = Aldeota e orla; AIS 11 = Caucaia).</p>
+      <p><b>Segurança (CVLI / 100 mil hab.):</b> cruzamento oficial de microdados da <b>SSPDS-CE (2023–2025 por AIS)</b>, <b>MJSP/SINESP VDE (2025–2026 por município)</b> e população do <b>IBGE Censo 2022</b>. Faixas: <b>Baixo</b> (&lt;25), <b>Moderado</b> (25–40), <b>Elevado</b> (40–60) e <b>Crítico</b> (≥60). Fortaleza e Caucaia usam recorte por AIS; demais municípios da RMF usam taxa municipal.</p>
       <p><b>IDH-B vs. IDHM:</b> em Fortaleza usamos o IDH por bairro da Prefeitura (0 a 1, ranking de 1º a 119º). Na RMF (Caucaia, Maracanaú, Eusébio) aparece o IDHM municipal do IBGE — escalas distintas.</p>
       <p><b>Canais (150 m):</b> faixa de atenção de drenagem baseada nos canais oficiais de Fortaleza e rios do OpenStreetMap. <b>Nota de entorno (0–10):</b> soma acesso a ônibus/metrô, mercados/feiras, farmácias/saúde e escolas.</p>
       <p><b>Aluguel e Yield:</b> estimativa via Chaves na Mão (mediana do condomínio ou 1º quartil do bairro/região). Yield bruto anual = aluguel × 12 ÷ custo total de aquisição.</p>
@@ -382,7 +427,20 @@ function montar(d){
   }
 
   const buscaEl = document.getElementById("busca"), ordemEl = document.getElementById("ordem");
+  const cidadeEl = document.getElementById("f-cidade"), tipoEl = document.getElementById("f-tipo");
+  const segEl = document.getElementById("f-seg"), precoEl = document.getElementById("f-preco"), scoreEl = document.getElementById("f-score");
   const finEl = document.getElementById("f-fin"), semCanalEl = document.getElementById("f-semcanal"), alugEl = document.getElementById("f-alug"), histEl = document.getElementById("f-hist");
+  const contVisEl = document.getElementById("cont-vis"), limparEl = document.getElementById("f-limpar");
+
+  // Popula filtro de cidades a partir dos imóveis presentes na coleta
+  const cidCont = {};
+  for (const p of pts) {
+    const c = p.cidade || "Fortaleza";
+    cidCont[c] = (cidCont[c] || 0) + 1;
+  }
+  const cidsOrd = Object.keys(cidCont).sort((a, b) => cidCont[b] - cidCont[a] || a.localeCompare(b, "pt-BR"));
+  cidadeEl.innerHTML = `<option value="">Todas as cidades (${pts.length})</option>`
+    + cidsOrd.map(c => `<option value="${esc(c)}">${esc(c)} (${cidCont[c]})</option>`).join("");
 
   const f = document.getElementById("filtros");
   for (const [rot, cls] of [["Forte",["Forte"]],["Condicional",["Condicional"]],["Moderado",["Moderado"]],["Outros",["Sem desconto","Sem comparação"]]]) {
@@ -392,23 +450,51 @@ function montar(d){
     l.querySelector("input").addEventListener("change", ev => { cls.forEach(c => ev.target.checked ? visiveis.add(c) : visiveis.delete(c)); aplicarFiltros(); });
     f.appendChild(l);
   }
-  [buscaEl, ordemEl, finEl, semCanalEl, alugEl, histEl].forEach(el => el.addEventListener("input", aplicarFiltros));
-  [ordemEl, finEl, semCanalEl, alugEl, histEl].forEach(el => el.addEventListener("change", aplicarFiltros));
+  [buscaEl, ordemEl, cidadeEl, tipoEl, segEl, precoEl, scoreEl, finEl, semCanalEl, alugEl, histEl].forEach(el => el.addEventListener("input", aplicarFiltros));
+  [ordemEl, tipoEl, segEl, precoEl, scoreEl, finEl, semCanalEl, alugEl, histEl].forEach(el => el.addEventListener("change", aplicarFiltros));
+  cidadeEl.addEventListener("change", () => {
+    const lv = aplicarFiltros();
+    if (cidadeEl.value && lv.length) {
+      mapa.fitBounds(L.latLngBounds(lv.map(p => [p.lat, p.lng])).pad(0.15), movel() ? {paddingBottomRight:[0, 140]} : {});
+    }
+  });
+  limparEl.addEventListener("click", () => {
+    buscaEl.value = ""; ordemEl.value = "padrao";
+    cidadeEl.value = ""; tipoEl.value = ""; segEl.value = ""; precoEl.value = ""; scoreEl.value = "";
+    finEl.checked = false; semCanalEl.checked = false; alugEl.checked = false; histEl.checked = false;
+    aplicarFiltros();
+  });
 
   function filtrar(){
     const q = norm(buscaEl.value.trim());
     const ord = ordemEl.value;
+    const cidSel = cidadeEl.value, tipoSel = tipoEl.value, segSel = segEl.value;
+    const precoMax = precoEl.value ? Number(precoEl.value) : null;
+    const scoreMin = scoreEl.value ? Number(scoreEl.value) : null;
     const out = pts.filter(p => {
       if (!visiveis.has(p.classe)) return false;
+      if (cidSel && (p.cidade || "Fortaleza") !== cidSel) return false;
+      if (tipoSel === "Apartamento" && p.tipo !== "Apartamento") return false;
+      if (tipoSel === "Casa" && !["Casa", "Sobrado"].includes(p.tipo)) return false;
+      if (tipoSel === "Outros" && ["Apartamento", "Casa", "Sobrado"].includes(p.tipo)) return false;
+      if (segSel) {
+        const nv = p.entorno && p.entorno.seguranca && p.entorno.seguranca.nivel;
+        if (segSel === "bm" && !["Baixo", "Moderado"].includes(nv)) return false;
+        if (segSel === "nc" && nv === "Crítico") return false;
+        if (segSel === "crit" && nv !== "Crítico") return false;
+      }
+      if (precoMax != null && (p.preco ?? Infinity) > precoMax) return false;
+      if (scoreMin != null && (!(p.score && p.score.total >= scoreMin))) return false;
       if (finEl.checked && !p.financia) return false;
       if (semCanalEl.checked && p.entorno && p.entorno.alerta_alagamento) return false;
       if (alugEl.checked && !p.aluguel) return false;
       if (histEl.checked && !(p.mudou_etapa || (p.variacao_preco ?? 0) <= -0.005)) return false;
-      if (q && !norm(`${p.nome} ${p.bairro} ${p.endereco}`).includes(q)) return false;
+      if (q && !norm(`${p.nome} ${p.bairro} ${p.cidade || ""} ${p.endereco}`).includes(q)) return false;
       return true;
     });
     if (ord === "yield") out.sort((a, b) => (b.yield_anual ?? -1) - (a.yield_anual ?? -1) || (a.desconto ?? 0) - (b.desconto ?? 0));
     else if (ord === "score") out.sort((a, b) => ((b.score && b.score.total) ?? -1) - ((a.score && a.score.total) ?? -1) || (a.desconto ?? 0) - (b.desconto ?? 0));
+    else if (ord === "seguranca") out.sort((a, b) => ((a.entorno && a.entorno.seguranca && a.entorno.seguranca.taxa_100k) ?? 9999) - ((b.entorno && b.entorno.seguranca && b.entorno.seguranca.taxa_100k) ?? 9999) || (a.desconto ?? 0) - (b.desconto ?? 0));
     else if (ord === "entorno") out.sort((a, b) => ((b.entorno && b.entorno.nota) ?? -1) - ((a.entorno && a.entorno.nota) ?? -1) || (a.desconto ?? 0) - (b.desconto ?? 0));
     else if (ord === "queda") out.sort((a, b) => (a.variacao_preco ?? 0) - (b.variacao_preco ?? 0) || (b.mudou_etapa ? 1 : 0) - (a.mudou_etapa ? 1 : 0));
     else if (ord === "tempo") out.sort((a, b) => (b.dias_no_radar ?? 0) - (a.dias_no_radar ?? 0) || (a.desconto ?? 0) - (b.desconto ?? 0));
@@ -419,6 +505,9 @@ function montar(d){
 
   function aplicarFiltros(){
     const listaVis = filtrar();
+    const ativoExtra = Boolean(buscaEl.value.trim() || ordemEl.value !== "padrao" || cidadeEl.value || tipoEl.value || segEl.value || precoEl.value || scoreEl.value || finEl.checked || semCanalEl.checked || alugEl.checked || histEl.checked);
+    contVisEl.textContent = `Mostrando ${listaVis.length} de ${pts.length} imóveis`;
+    limparEl.classList.toggle("show", ativoExtra);
     const ids = new Set(listaVis.map(p => p.id));
     grpPins.clearLayers();
     for (const p of pts) {
@@ -438,6 +527,11 @@ function montar(d){
       const ruim = ["CEP","rua","bairro"].includes(p.precisao);
       const tags = [];
       if (p.score) tags.push(`<span class="tag score">${p.score.total}/100</span>`);
+      const seg = p.entorno && p.entorno.seguranca;
+      if (seg && seg.nivel) {
+        const clsSeg = seg.nivel === "Baixo" ? "seg-baixo" : seg.nivel === "Moderado" ? "seg-mod" : seg.nivel === "Elevado" ? "seg-elev" : "seg-crit";
+        tags.push(`<span class="tag ${clsSeg}">seg: ${esc(seg.nivel)}${seg.taxa_100k != null ? " " + Math.round(seg.taxa_100k) : ""}</span>`);
+      }
       if (p.yield_anual != null) tags.push(`<span class="tag bom">yield ${(p.yield_anual * 100).toFixed(1).replace(".", ",")}% a.a.</span>`);
       if (p.entorno) tags.push(`<span class="tag">entorno ${p.entorno.nota}/10</span>`);
       if ((p.variacao_preco ?? 0) <= -0.005) tags.push(`<span class="tag bom">caiu ${pct(p.variacao_preco)}</span>`);
@@ -539,10 +633,31 @@ function popup(p){
       if (e.idh.escopo === "bairro") s += `<span>IDH / Renda</span><span>${iv} (${esc(e.idh.rank || "")} de 119 · renda ${e.idh.renda.toFixed(2).replace(".", ",")})</span>`;
       else s += `<span>IDHM cidade</span><span>${iv} (IBGE)</span>`;
     }
-    if (e.ais) {
+    if (e.ais || e.seguranca) {
+      const sg = e.seguranca || {};
+      const corR = corRisco(sg.nivel);
       const desc = e.ais_desc ? ` — ${esc(e.ais_desc)}` : "";
-      const st = e.seguranca && e.seguranca.cvli_mes != null ? ` · ${e.seguranca.cvli_mes} CVLI (${esc(e.seguranca.referencia || "")})` : " (ref. SSPDS-CE)";
-      s += `<span>Segurança</span><span><b>${esc(e.ais)}</b>${desc}${st}</span>`;
+      const linhas = [];
+      if (sg.nivel && sg.taxa_100k != null) {
+        linhas.push(`<b style="color:${corR}">Risco ${esc(sg.nivel)}</b> · <b>${sg.taxa_100k.toFixed(1).replace(".", ",")}/100 mil hab.</b>`);
+      }
+      if (e.ais) linhas.push(`${esc(e.ais)}${desc}`);
+      if (sg.cvli_2025 != null) {
+        const v25 = sg.var_25_24 != null ? ` (${sg.var_25_24 > 0 ? "+" : ""}${(sg.var_25_24 * 100).toFixed(0)}% vs 2024)` : "";
+        linhas.push(`CVLI 2025: ${sg.cvli_2025} (${sg.cvli_mes ?? "—"}/mês)${v25}`);
+      }
+      const var26 = sg.var_26_25 != null ? sg.var_26_25 : sg.mun_var_26_25;
+      const m26 = sg.meses_2026 || sg.mun_meses_2026;
+      if (var26 != null && m26) {
+        linhas.push(`Tend. 2026 (${m26}m anual.): ${var26 > 0 ? "+" : ""}${(var26 * 100).toFixed(0)}%${sg.escopo === "ais" ? " no município" : ""}`);
+      }
+      const det = [];
+      if (sg.pct_arma_fogo != null) det.push(`arma de fogo ${Math.round(sg.pct_arma_fogo * 100)}%`);
+      if (sg.pct_noturno != null) det.push(`noturno ${Math.round(sg.pct_noturno * 100)}%`);
+      if (sg.latrocinio_2025) det.push(`${sg.latrocinio_2025} latroc.`);
+      if (det.length) linhas.push(det.join(" · "));
+      if (e.policia_m != null) linhas.push(`Polícia/GMF: ${e.policia_m >= 1000 ? (e.policia_m/1000).toFixed(1).replace(".", ",") + " km" : e.policia_m + " m"}${e.policia_nome ? " (" + esc(e.policia_nome) + ")" : ""}`);
+      s += `<span>Segurança</span><span>${linhas.join("<br>") || "ref. SSPDS-CE"}</span>`;
     }
     if (e.alerta_alagamento) s += `<span>Drenagem</span><span style="color:#a8261b"><b>canal a ${e.canal_m} m</b> — conferir alagamento</span>`;
   }
@@ -586,13 +701,20 @@ function abrirComparador(itens){
       return t.join(" · ") || "—";
     })),
     linha("Serviços (1 km)", itens.map(p => p.entorno ? `${p.entorno.mercados_1km} merc. · ${p.entorno.farmacias_1km} farm. · ${p.entorno.escolas_1km} esc. · ${p.entorno.saude_1km} saúde` : "—")),
-    linha("IDH / Segurança", itens.map(p => {
+    linha("IDH", itens.map(p => {
+      const e = p.entorno; if (!e || !e.idh) return "—";
+      return e.idh.escopo === "bairro" ? `IDH ${e.idh.valor.toFixed(3).replace(".", ",")} (${esc(e.idh.rank || "")})` : `IDHM ${e.idh.valor.toFixed(3).replace(".", ",")}`;
+    }), itens.map(p => p.entorno && p.entorno.idh ? p.entorno.idh.valor : null), true),
+    linha("Segurança (CVLI)", itens.map(p => {
       const e = p.entorno; if (!e) return "—";
-      const a = [];
-      if (e.idh) a.push(e.idh.escopo === "bairro" ? `IDH ${e.idh.valor.toFixed(3).replace(".", ",")} (${esc(e.idh.rank || "")})` : `IDHM ${e.idh.valor.toFixed(3).replace(".", ",")}`);
-      if (e.ais) a.push(`${esc(e.ais)}${e.ais_desc ? " — " + esc(e.ais_desc) : ""}`);
-      return a.join("<br>") || "—";
-    })),
+      const sg = e.seguranca || {};
+      const parts = [];
+      if (sg.nivel && sg.taxa_100k != null) parts.push(`<b style="color:${corRisco(sg.nivel)}">${esc(sg.nivel)} (${sg.taxa_100k.toFixed(1).replace(".", ",")}/100k)</b>`);
+      if (e.ais) parts.push(esc(e.ais));
+      if (sg.pct_noturno != null) parts.push(`noturno ${Math.round(sg.pct_noturno * 100)}%`);
+      if (e.policia_m != null) parts.push(`polícia ${e.policia_m >= 1000 ? (e.policia_m/1000).toFixed(1).replace(".", ",") + " km" : e.policia_m + " m"}`);
+      return parts.join("<br>") || "—";
+    }), itens.map(p => p.entorno && p.entorno.seguranca ? p.entorno.seguranca.taxa_100k : null), false),
     linha("Drenagem / Canal", itens.map(p => p.entorno && p.entorno.alerta_alagamento ? `<span style="color:#a8261b;font-weight:bold">canal a ${p.entorno.canal_m} m</span>` : p.entorno && p.entorno.canal_m != null ? `ok (${p.entorno.canal_m} m)` : "ok")),
     linha("Etapa / Pagam.", itens.map(p => `${esc(p.etapa)}<br>${p.financia ? "Financia" : "Sem financ."}${p.fgts ? " · FGTS" : ""}`)),
     linha("Histórico", itens.map(p => p.visto_desde ? `há ${p.dias_no_radar}d${(p.variacao_preco ?? 0) <= -0.005 ? ` · ${pct(p.variacao_preco)}` : ""}${p.mudou_etapa ? " · mudou etapa" : ""}` : "—")),
@@ -606,8 +728,8 @@ function abrirComparador(itens){
   document.getElementById("cmp-modal").classList.add("show");
 }
 
-const COR_AIS = {"AIS 1":"#0f766e","AIS 2":"#c2410c","AIS 3":"#7c3aed","AIS 4":"#be123c","AIS 5":"#1d4ed8",
-  "AIS 7":"#15803d","AIS 9":"#b45309","AIS 10":"#0284c7","AIS 11":"#6d28d9","AIS 13":"#059669","AIS 14":"#db2777"};
+const COR_RISCO = {"Baixo":"#16a34a","Moderado":"#eab308","Elevado":"#f97316","Crítico":"#dc2626"};
+const corRisco = n => COR_RISCO[n] || "#64748b";
 const corIdh = v => v == null ? "#94a3b8" : v < 0.25 ? "#dc2626" : v < 0.40 ? "#f59e0b" : v < 0.60 ? "#84cc16" : "#16a34a";
 const corAlug = v => v == null ? "#cbd5e1" : v < 20 ? "#93c5fd" : v < 28 ? "#3b82f6" : v < 38 ? "#1d4ed8" : "#1e3a8a";
 
@@ -617,8 +739,8 @@ function estiloRegiao(r, modo){
     return {color:"#334155", weight:0.9, dashArray:null, fillColor:corIdh(r.idh.valor), fillOpacity:0.28};
   }
   if (modo === "ais") {
-    const c = COR_AIS[r.ais] || "#64748b";
-    return {color:c, weight:r.cidade === "FORTALEZA" ? 1.2 : 1.8, dashArray:r.cidade === "FORTALEZA" ? null : "6 5", fillColor:c, fillOpacity:0.22};
+    const c = corRisco(r.seg && r.seg.nivel);
+    return {color:c, weight:r.cidade === "FORTALEZA" ? 1.1 : 1.7, dashArray:r.cidade === "FORTALEZA" ? null : "6 5", fillColor:c, fillOpacity:r.seg && r.seg.nivel ? 0.30 : 0.10};
   }
   if (modo === "alug") {
     const tem = r.alug_m2 != null;
@@ -635,10 +757,22 @@ function tooltipRegiao(r){
     if (r.idh.escopo === "bairro") ls.push(`IDH: <b>${iv}</b> (${esc(r.idh.rank || "")} · renda ${r.idh.renda.toFixed(2).replace(".", ",")})`);
     else ls.push(`IDHM cidade: <b>${iv}</b>`);
   }
-  if (r.ais) {
-    const desc = r.ais_desc ? ` — ${esc(r.ais_desc)}` : "";
-    const st = r.seg && r.seg.cvli_mes != null ? ` · ${r.seg.cvli_mes} CVLI (${esc(r.seg.referencia || "")})` : " (ref. SSPDS-CE)";
-    ls.push(`Segurança: <b>${esc(r.ais)}</b>${desc}${st}`);
+  if (r.seg && r.seg.nivel && r.seg.taxa_100k != null) {
+    const sg = r.seg;
+    ls.push(`Segurança: <b style="color:${corRisco(sg.nivel)}">${esc(sg.nivel)} · ${sg.taxa_100k.toFixed(1).replace(".", ",")}/100k</b>${r.ais ? ` (${esc(r.ais)})` : ""}`);
+    if (sg.cvli_2025 != null) {
+      const v25 = sg.var_25_24 != null ? ` (${sg.var_25_24 > 0 ? "+" : ""}${(sg.var_25_24 * 100).toFixed(0)}% vs 24)` : "";
+      ls.push(`CVLI 2025: ${sg.cvli_2025} (${sg.cvli_mes ?? "—"}/mês)${v25}`);
+    }
+    const v26 = sg.var_26_25 != null ? sg.var_26_25 : sg.mun_var_26_25;
+    const m26 = sg.meses_2026 || sg.mun_meses_2026;
+    if (v26 != null && m26) ls.push(`Tend. 2026 (${m26}m): ${v26 > 0 ? "+" : ""}${(v26 * 100).toFixed(0)}%`);
+    const p2 = [];
+    if (sg.pct_arma_fogo != null) p2.push(`arma ${Math.round(sg.pct_arma_fogo * 100)}%`);
+    if (sg.pct_noturno != null) p2.push(`noturno ${Math.round(sg.pct_noturno * 100)}%`);
+    if (p2.length) ls.push(`Perfil: ${p2.join(" · ")}`);
+  } else if (r.ais) {
+    ls.push(`Segurança: <b>${esc(r.ais)}</b>${r.ais_desc ? ` — ${esc(r.ais_desc)}` : ""}`);
   }
   if (r.n > 0 || r.sairam > 0) {
     const pts = [];
@@ -722,9 +856,17 @@ function montarCamadasRegiao(mapa, c, renderer){
       .bindTooltip("Hospital / clínica", {direction:"top"}).addTo(grpServ);
   }
 
+  // Delegacias, Batalhões PM e Torres GMF/SESEC (desligada por padrão)
+  const grpPol = L.layerGroup();
+  for (const [lat, lng, nm] of (c.seguranca_unidades || [])) {
+    L.circleMarker([lat, lng], {pane:"panePois", renderer, radius:4.6, color:"#fff", weight:1.2, fillColor:"#1e40af", fillOpacity:0.92})
+      .bindTooltip(`Polícia / GMF: ${esc(nm || "Unidade de segurança")}`, {direction:"top"}).addTo(grpPol);
+  }
+
   const overlays = [
     ["canais", "Canais / alagamento", grpCanais, true],
     ["metro", "Metrô e VLT", grpMetro, true],
+    ["pol", "Delegacias, PM e Torres GMF", grpPol, false],
     ["onibus", "Ônibus (paradas e linhas)", grpOnibus, false],
     ["merc", "Supermercados e feiras", grpMerc, false],
     ["serv", "Escolas, farmácias e saúde", grpServ, false],
@@ -740,7 +882,7 @@ function montarCamadasRegiao(mapa, c, renderer){
     div.innerHTML = `<button type="button" class="camadas-topo" id="cam-tog"><span>Camadas da região</span><span id="cam-seta">${movel() ? "▸" : "▾"}</span></button>
       <div class="camadas-corpo">
         <div class="cam-sec">Cor da região (passe o mouse/toque)</div>
-        ${[["idh","IDH / Renda (bairros)"],["ais","Segurança (AIS)"],["alug","Aluguel estimado (R$/m²)"],["off","Desligada"]]
+        ${[["idh","IDH / Renda (bairros)"],["ais","Segurança (risco CVLI/100k)"],["alug","Aluguel estimado (R$/m²)"],["off","Desligada"]]
           .map(([v, t]) => `<label class="cam-opt"><input type="radio" name="regmodo" value="${v}"${v === modo ? " checked" : ""}> ${t}</label>`).join("")}
         <div class="cam-sec">Sobrepor no mapa</div>
         ${overlays.map(([k, t, , v]) => `<label class="cam-opt"><input type="checkbox" data-ov="${k}"${v ? " checked" : ""}> ${t}</label>`).join("")}
@@ -775,13 +917,12 @@ function montarCamadasRegiao(mapa, c, renderer){
         '<div class="leg-item"><span class="leg-sw" style="background:#16a34a"></span> &ge; 0,60 (alto)</div>',
         '<div class="leg-item"><span class="leg-sw" style="background:rgba(100,116,139,.15);border:1px dashed #475569"></span> RMF (ver IDHM ao tocar)</div>');
     } else if (modo === "ais") {
-      const nomes = c.ais_nomes || {};
-      const aisPresentes = [...new Set((c.regioes || []).map(r => r.ais).filter(Boolean))]
-        .sort((a, b) => parseInt(a.replace(/\D/g, ""), 10) - parseInt(b.replace(/\D/g, ""), 10));
-      h.push('<div class="leg-nota"><b>AIS = Área Integrada de Segurança</b> da SSPDS-CE (território usado no policiamento e nas estatísticas criminais).</div>');
-      h.push(aisPresentes.map(a =>
-        `<div class="leg-ais"><span class="leg-sw" style="background:${COR_AIS[a] || "#64748b"}"></span><span><b>${esc(a)}</b>${nomes[a] ? ` — ${esc(nomes[a])}` : ""}</span></div>`).join(""));
-      h.push('<div style="margin-top:4px"><a href="https://www.supesp.ce.gov.br/painel_dinamico/" target="_blank" rel="noopener">Ver estatísticas oficiais (SUPESP) ↗</a></div>');
+      h.push('<div class="leg-nota"><b>Risco por 100 mil hab. (CVLI/ano):</b> homicídios, feminicídios, latrocínios e lesão seguida de morte. Fontes: <b>SSPDS-CE 2023–2025</b> (AIS Fortaleza/Caucaia), <b>MJSP/SINESP 2025–2026</b> (RMF) e <b>IBGE 2022</b>.</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#16a34a"></span> Baixo (&lt; 25 / 100 mil)</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#eab308"></span> Moderado (25 a 40 / 100 mil)</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#f97316"></span> Elevado (40 a 60 / 100 mil)</div>',
+        '<div class="leg-item"><span class="leg-sw" style="background:#dc2626"></span> Crítico (&ge; 60 / 100 mil)</div>',
+        '<div style="margin-top:4px"><a href="https://www.supesp.ce.gov.br/painel_dinamico/" target="_blank" rel="noopener">Ver painel oficial (SUPESP) ↗</a></div>');
     } else if (modo === "alug") {
       h.push('<div class="leg-nota">Mediana do aluguel estimado/m² dos imóveis do radar na região (1º quartil no bairro/cidade).</div>',
         '<div class="leg-item"><span class="leg-sw" style="background:#93c5fd"></span> &lt; R$ 20/m²</div>',
@@ -792,6 +933,7 @@ function montarCamadasRegiao(mapa, c, renderer){
     }
     if (on.canais) h.push('<div class="leg-item"><span class="leg-line" style="background:#0284c7"></span> Canal / drenagem (alerta ≤ 150 m)</div>');
     if (on.metro) h.push('<div class="leg-item"><span class="leg-dot" style="background:#7c3aed"></span> Metrô / VLT (estações)</div>');
+    if (on.pol) h.push('<div class="leg-item"><span class="leg-dot" style="background:#1e40af"></span> Delegacias, PM e Torres GMF</div>');
     if (on.onibus) h.push('<div class="leg-item"><span class="leg-dot" style="background:#0369a1"></span> Ônibus (5+ linhas) · <span class="leg-dot" style="background:#0ea5e9"></span> 1–4 · <span class="leg-dot" style="background:#64748b"></span> OSM</div>');
     if (on.merc) h.push('<div class="leg-item"><span class="leg-dot" style="background:#ea580c"></span> Feira livre (dia/horário no toque) · <span class="leg-dot" style="background:#16a34a"></span> Mercado</div>');
     if (on.serv) h.push('<div class="leg-item"><span class="leg-dot" style="background:#0d9488"></span> Farm. · <span class="leg-dot" style="background:#4f46e5"></span> Esc. · <span class="leg-dot" style="background:#e11d48"></span> Saúde</div>');
@@ -815,8 +957,8 @@ const TOUR_PASSOS = [
   {
     alvo: "#controles",
     folha: "meia",
-    titulo: "Busca, ordenação e filtros rápidos",
-    texto: "Pesquise por condomínio ou bairro, ordene por Score (0–100), Yield de aluguel, Entorno ou Queda acumulada e filtre imóveis financiáveis, sem canal próximo (≤150 m) ou com histórico de queda.",
+    titulo: "Filtros da Grande Fortaleza",
+    texto: "Filtre por cidade (11 municípios da RMF), tipo, nível de segurança (CVLI/100k), preço máximo e score mínimo. Ordene por Mais seguro, Score, Yield ou Queda acumulada.",
   },
   {
     alvo: "#lista .item",
@@ -828,8 +970,8 @@ const TOUR_PASSOS = [
   {
     alvo: ".camadas",
     folha: "baixa",
-    titulo: "Camadas da região",
-    texto: "Alterne a cor das áreas entre IDH/Renda, Segurança (AIS da SSPDS-CE) e Aluguel estimado (R$/m²). Você também pode sobrepor Canais, Metrô/VLT, Ônibus, Supermercados/Feiras e Escolas/Saúde.",
+    titulo: "Camadas da região e segurança",
+    texto: "Alterne a cor das áreas entre IDH/Renda, Segurança por risco real (CVLI/100 mil hab. — SSPDS/SINESP) e Aluguel estimado (R$/m²). Sobreponha Canais, Metrô/VLT, Delegacias/PM/GMF, Ônibus e Comércio.",
   },
   {
     alvo: "#btn-tour",
